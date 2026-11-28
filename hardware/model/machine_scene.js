@@ -2,13 +2,27 @@
 // 치수는 hardware/README 의 설계값과 같게 유지할 것.
 import * as THREE from "three";
 
-export const DIM = {
-  frameW: 700, frameD: 600, frameH: 680,   // 프레임 외곽 (높이: 기판 회전 시 헤드와 충돌하지 않도록)
-  axisY: 250,                              // 기판 회전축 높이
-  boardW: 350, boardD: 300,                // 최대 기판 크기
-  railY: 682,                              // Y 레일 윗면
-  zStroke: 240,                            // 헤드 Z 이동 거리 (주차 ↔ 측정)
-};
+// 모든 기계 치수는 '최대 기판 크기'에서 계산된다 (기판을 뒤집을 때 그리는 원이 핵심 제약)
+export function computeDim(boardW, boardD) {
+  const cradleHalfX = boardW / 2 + 60;          // 회전 프레임 반폭 (축 방향)
+  const cradleHalfZ = boardD / 2 + 40;          // 회전 프레임 반깊이 (집게 포함)
+  const swingR = Math.round(Math.hypot(cradleHalfZ + 10, 10) + 5);  // 회전 반경
+  const axisY = swingR + 60;                    // 회전축 높이 (아래 바닥과 여유)
+  const supportX = cradleHalfX + 35;            // 회전축 지지대 위치
+  const headBelowBeam = 218;                    // 주차한 헤드가 빔 아래로 내려오는 길이 (탐침 끝)
+  const beamY = axisY + swingR + 50 + headBelowBeam;   // 회전 원 꼭대기 + 50mm 여유
+  const railY = beamY - 38;
+  return {
+    boardW, boardD, cradleHalfX, cradleHalfZ, swingR, axisY, supportX,
+    frameW: 2 * supportX + 100,
+    frameD: 2 * (swingR + 60),
+    frameH: railY - 2,
+    railY,
+    zStroke: beamY - headBelowBeam - axisY - 8, // 주차 ↔ 측정(탐침이 기판에 닿음)
+  };
+}
+export let DIM = computeDim(500, 500);          // 최대 기판 50 x 50 cm
+export function setBoardSize(w, d) { DIM = computeDim(w, d); }
 
 const M = {
   alu: new THREE.MeshStandardMaterial({ color: 0xb9c0c8, metalness: 0.75, roughness: 0.35 }),
@@ -132,6 +146,9 @@ function buildBoard() {
   }
   // 뒷면 SMD 몇 개
   for (let i = 0; i < 30; i++) box(2, 0.8, 1.2, M.tan, -150 + rnd() * 300, -top - 0.4, -130 + rnd() * 260, g);
+  // 부품 배치는 35x30cm 기준으로 만들었으므로, 큰 기판에서는 위치만 넓게 퍼뜨린다 (부품 크기는 그대로)
+  const fx = W / 350, fz = D / 300;
+  g.children.forEach((c, i) => { if (i > 0) { c.position.x *= fx; c.position.z *= fz; } });
   return g;
 }
 
@@ -147,26 +164,26 @@ function mulberry32(a) {
 // ---------------- 회전 프레임 (기판 뒤집기) ----------------
 function buildCradle() {
   const g = new THREE.Group();
-  const halfD = 190;
+  const halfD = DIM.cradleHalfZ, halfX = DIM.cradleHalfX;
   // 사각 프레임 (2020)
-  extrusion(520, 20, 20, 0, 0, -halfD, g);
-  extrusion(520, 20, 20, 0, 0, halfD, g);
-  extrusion(20, 20, 400, -270, 0, 0, g);
-  extrusion(20, 20, 400, 270, 0, 0, g);
+  extrusion(2 * halfX, 20, 20, 0, 0, -halfD, g);
+  extrusion(2 * halfX, 20, 20, 0, 0, halfD, g);
+  extrusion(20, 20, 2 * halfD + 20, -halfX, 0, 0, g);
+  extrusion(20, 20, 2 * halfD + 20, halfX, 0, 0, g);
   // 크기 조절 클램프: 레일 + 집게
   for (const s of [-1, 1]) {
-    box(380, 6, 10, M.steel, 0, 6, s * (halfD - 18), g);               // 슬라이드 축
+    box(2 * halfX - 40, 6, 10, M.steel, 0, 6, s * (halfD - 18), g);    // 슬라이드 축
     const jaw = new THREE.Group();
-    box(372, 10, 14, M.print, 0, 0, 0, jaw);
-    box(372, 3, 6, M.black, 0, -1, -s * 8, jaw);                       // V홈 고무
-    for (const x of [-150, 0, 150]) cyl(5, 14, M.black, "z", x, 0, s * 12, jaw, 16); // 조절 노브
+    box(DIM.boardW + 22, 10, 14, M.print, 0, 0, 0, jaw);
+    box(DIM.boardW + 22, 3, 6, M.black, 0, -1, -s * 8, jaw);           // V홈 고무
+    for (const x of [-0.4, 0, 0.4]) cyl(5, 14, M.black, "z", x * DIM.boardW, 0, s * 12, jaw, 16); // 조절 노브
     jaw.position.set(0, 0, s * (DIM.boardD / 2 + 6));
     g.add(jaw);
   }
   // 축과 원점 센서 깃발
-  cyl(6, 60, M.steel, "x", -300, 0, 0, g);
-  cyl(6, 60, M.steel, "x", 300, 0, 0, g);
-  box(4, 30, 14, M.print, -275, 20, 0, g);
+  cyl(6, 60, M.steel, "x", -halfX - 30, 0, 0, g);
+  cyl(6, 60, M.steel, "x", halfX + 30, 0, 0, g);
+  box(4, 30, 14, M.print, -halfX - 5, 20, 0, g);
   // 기판
   const board = buildBoard();
   g.add(board);
@@ -234,19 +251,21 @@ function buildHeadB() {
 function buildGantry(z, head, headX, faceSign, motorSide, zDrop) {
   const g = new THREE.Group();
   const y = DIM.railY + 38;
-  extrusion(660, 40, 20, 0, y, 0, g);                          // 브릿지 빔 (2040)
-  box(640, 6, 9, M.steel, 0, y + 23, 0, g);                    // X 레일
+  const hx = DIM.frameW / 2 - 20;
+  extrusion(2 * hx, 40, 20, 0, y, 0, g);                       // 브릿지 빔 (2040)
+  box(2 * hx - 20, 6, 9, M.steel, 0, y + 23, 0, g);            // X 레일
   for (const s of [-1, 1]) {
-    box(50, 60, 60, M.print, s * 330, y - 10, 0, g);           // 양끝 캐리지 블록
-    box(27, 10, 40, M.steel, s * 330, DIM.railY + 5, 0, g);    // MGN12 블록
+    box(50, 60, 60, M.print, s * hx, y - 10, 0, g);            // 양끝 캐리지 블록
+    box(27, 10, 40, M.steel, s * hx, DIM.railY + 5, 0, g);     // MGN12 블록
   }
-  nema17(40, g, motorSide * 330, y + 52, 0);                   // Y 모터
-  nema17(40, g, -motorSide * 290, y + 48, 0, "y");             // X 모터
-  box(600, 2, 6, M.belt, 0, y + 30, faceSign * 6, g);          // X 벨트
+  nema17(40, g, motorSide * hx, y + 52, 0);                    // Y 모터
+  nema17(40, g, -motorSide * (hx - 40), y + 48, 0, "y");       // X 모터
+  box(2 * hx - 60, 2, 6, M.belt, 0, y + 30, faceSign * 6, g);  // X 벨트
   box(76, 56, 26, M.print, headX, y + 4, faceSign * 22, g);     // X 캐리지 (Z축 안내 포함)
   head.position.set(headX, y - 30 - zDrop, faceSign * 40);     // zDrop: 측정 자세로 내려온 높이
   if (faceSign < 0) head.rotation.y = Math.PI;
   g.add(head);
+  g.userData.label = marker(g, -hx * 0.55, y + 75, 0);
   g.position.z = z;
   return g;
 }
@@ -271,28 +290,35 @@ export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0 } = {}) {
 
   // 회전 프레임 지지대
   for (const sx of [-1, 1]) {
-    extrusion(40, 40, D - 80, sx * 305, 20, 0, root);
-    extrusion(40, axisY - 40, 40, sx * 305, (axisY - 40) / 2 + 40, 0, root);
-    box(50, 40, 34, M.print, sx * 305, axisY, 0, root);        // 베어링 블록
-    cyl(11, 36, M.steel, "x", sx * 305, axisY, 0, root);
+    extrusion(40, 40, D - 80, sx * DIM.supportX, 20, 0, root);
+    extrusion(40, axisY - 40, 40, sx * DIM.supportX, (axisY - 40) / 2 + 40, 0, root);
+    box(50, 40, 34, M.print, sx * DIM.supportX, axisY, 0, root);        // 베어링 블록
+    cyl(11, 36, M.steel, "x", sx * DIM.supportX, axisY, 0, root);
   }
   // 회전 모터 (기어드 NEMA17)
-  nema17(48, root, 395, axisY, 0, "-x");
-  cyl(19, 34, M.aluDark, "x", 350, axisY, 0, root);            // 유성기어
-  box(16, 24, 12, M.black, -300, axisY + 40, 20, root);        // 원점 센서
+  // 50x50 기판 + 프레임은 회전 관성이 크므로 NEMA23 + 고감속 유성기어
+  const sxm = DIM.supportX;
+  box(57, 57, 76, M.black, sxm + 110, axisY, 0, root).rotation.y = Math.PI / 2;
+  cyl(24, 46, M.aluDark, "x", sxm + 50, axisY, 0, root);       // 유성기어 (감속 50:1)
+  box(16, 24, 12, M.black, -sxm + 5, axisY + 40, 20, root);    // 원점 센서
 
   const cradle = buildCradle();
   cradle.position.y = axisY;
   cradle.rotation.x = THREE.MathUtils.degToRad(angleDeg);
   root.add(cradle);
   parts.cradle = cradle;
+  parts.cradleLabel = marker(cradle, -DIM.cradleHalfX * 0.4, 12, DIM.cradleHalfZ);
+  parts.motorLabel = marker(root, DIM.supportX + 110, axisY + 45, 0);
 
   const headA = buildHeadA();
   const headB = buildHeadB();
+  parts.railLabel = marker(root, -(W / 2 - 20), DIM.railY + 10, D / 2 - 60);
   const zDrop = parked ? 0 : DIM.zStroke;                      // 주차: 헤드를 끝까지 올림
   parts.gantryA = buildGantry(-70, headA, -40, 1, 1, zDrop);
   parts.gantryB = buildGantry(110, headB, 70, -1, -1, zDrop);
   root.add(parts.gantryA, parts.gantryB);
+  parts.gantryALabel = parts.gantryA.userData.label;
+  parts.gantryBLabel = parts.gantryB.userData.label;
   parts.headA = headA; parts.headB = headB;
   parts.tipA = headA.userData.tip; parts.tipB = headB.userData.tip; parts.lens = headA.userData.lens;
 
@@ -309,14 +335,14 @@ export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0 } = {}) {
 
 // 라벨 위치 (부품 기준 월드 좌표 근사)
 export const LABELS = [
-  { text: "기판 회전 프레임 (자동 뒤집기)", at: [-120, DIM.axisY + 10, 200] },
-  { text: "회전 모터 (기어드 스테퍼)", at: [395, DIM.axisY + 40, 0] },
+  { text: "기판 회전 프레임 (최대 50×50cm)", obj: "cradleLabel" },
+  { text: "회전 모터 (NEMA23 + 50:1 감속기)", obj: "motorLabel" },
   { text: "현미경 카메라 + 링조명", obj: "lens", off: [-40, 60, 0] },
   { text: "탐침 A", obj: "tipA", off: [0, 22, 0] },
   { text: "탐침 B", obj: "tipB", off: [0, 22, 0] },
-  { text: "갠트리 A (X·Y 독립 이동)", at: [-250, 650, -70] },
-  { text: "갠트리 B", at: [250, 650, 110] },
-  { text: "Y 리니어 레일", at: [-340, 590, 230] },
+  { text: "갠트리 A (X·Y 독립 이동)", obj: "gantryALabel" },
+  { text: "갠트리 B", obj: "gantryBLabel", off: [500, 0, 0] },
+  { text: "Y 리니어 레일", obj: "railLabel" },
   { text: "제어부 (ESP32+FluidNC)", at: [-190, 210, -350], views: ["4"] },
   { text: "측정부 (탐침 측정회로)", at: [20, 190, -350], views: ["4"] },
   { text: "24V 전원", at: [210, 160, -360], views: ["4"] },
