@@ -15,12 +15,13 @@ export function computeDim(boardW, boardD) {
   return {
     boardW, boardD, cradleHalfX, cradleHalfZ, swingR, axisY, supportX,
     frameW: 2 * supportX + 100,
-    frameD: 2 * (swingR + 60),
+    // 깊이: 회전 공간 + 탐침 A가 기판 앞 가장자리까지 닿는 여유 (시뮬레이터 검사로 결정: 탐침이 갠트리보다 약 107mm 앞)
+    frameD: 2 * Math.max(swingR + 60, boardD / 2 + 160),
     frameH: railY - 2,
     railY,
     zStroke: beamY - headBelowBeam - axisY - 8, // 주차 ↔ 측정(탐침이 기판에 닿음)
     // 리프트 방식: 헤드 Z는 짧게, 대신 회전 프레임 전체가 위아래로 이동
-    zShort: 80,
+    zShort: 95,                                  // 헤드 Z 이동 (시뮬레이터: 기판 닿기까지 87.6mm 필요 → 여유 포함 95)
     axisHigh: beamY - headBelowBeam - 80 - 8,   // 측정할 때 회전축 높이 (리프트 올림)
     liftStroke: beamY - headBelowBeam - 80 - 8 - axisY,
   };
@@ -219,6 +220,7 @@ function buildHeadA() {
   arm.rotation.x = -0.42;                                     // 앞쪽(+z)으로 기울어짐
   arm.position.set(26, -78, 18);
   g.add(arm);
+  g.userData.arm = arm; arm.userData.baseY = arm.position.y;
   addZColumn(g);
   g.userData.tip = marker(arm, 0, -120, 0);
   g.userData.lens = marker(g, -18, -150, 40);
@@ -249,6 +251,7 @@ function buildHeadB() {
   arm.rotation.x = 0.42;                                      // 뒤쪽(-z)으로 기울어짐
   arm.position.set(0, -78, -18);
   g.add(arm);
+  g.userData.arm = arm; arm.userData.baseY = arm.position.y;
   addZColumn(g);
   g.userData.tip = marker(arm, 0, -120, 0);
   return g;
@@ -267,10 +270,15 @@ function buildGantry(z, head, headX, faceSign, motorSide, zDrop) {
   nema17(40, g, motorSide * hx, y + 52, 0);                    // Y 모터
   nema17(40, g, -motorSide * (hx - 40), y + 48, 0, "y");       // X 모터
   box(2 * hx - 60, 2, 6, M.belt, 0, y + 30, faceSign * 6, g);  // X 벨트
-  box(76, 56, 26, M.print, headX, y + 4, faceSign * 22, g);     // X 캐리지 (Z축 안내 포함)
-  head.position.set(headX, y - 30 - zDrop, faceSign * 40);     // zDrop: 측정 자세로 내려온 높이
+  const xc = new THREE.Group();                                // X 방향으로 움직이는 부분 (캐리지 + 헤드)
+  xc.position.x = headX;
+  box(76, 56, 26, M.print, 0, y + 4, faceSign * 22, xc);       // X 캐리지 (Z축 안내 포함)
+  head.userData.baseY = y - 30;
+  head.position.set(0, y - 30 - zDrop, faceSign * 40);         // zDrop: 측정 자세로 내려온 높이
   if (faceSign < 0) head.rotation.y = Math.PI;
-  g.add(head);
+  xc.add(head);
+  g.add(xc);
+  g.userData.xc = xc;
   g.userData.label = marker(g, -hx * 0.55, y + 75, 0);
   g.position.z = z;
   return g;
@@ -286,6 +294,12 @@ export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0, lift = fal
   parts.axisY = axisY;
   zColLen = lift ? 170 : 330;
   const hx = W / 2 - 20, hz = D / 2 - 20;
+  // 리프트와 함께 오르내리는 부분 (내린 위치 기준으로 만들고 그룹 높이로 이동)
+  const mover = new THREE.Group();
+  const baseAxis = lift ? DIM.axisY : axisY;
+  mover.position.y = axisY - baseAxis;
+  root.add(mover);
+  parts.mover = mover; parts.baseAxis = baseAxis;
 
   box(W + 80, 8, D + 80, M.base, 0, -4, 0, root);              // 바닥판
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) extrusion(40, H, 40, sx * hx, H / 2, sz * hz, root);
@@ -316,27 +330,26 @@ export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0, lift = fal
       box(60, 14, 160, M.alu, x + sx * 10, top + 7, 0, root);                    // 기둥 상단 연결판
       box(16, 10, 30, M.print, x - sx * 4, DIM.axisHigh + 50, -40, root);        // 상단 멈춤쇠
       // 리프트 캐리지 (베어링 블록을 싣고 오르내림)
-      box(30, 90, 150, M.print, x - sx * 4, axisY, 0, root);
-      cyl(9, 40, M.aluDark, "y", x - sx * 4, axisY - 30, 0, root);              // 리드스크류 너트
-      if (sx === 1) parts.liftLabel = marker(root, x - 20, axisY + 160, 0);
+      box(30, 90, 150, M.print, x - sx * 4, baseAxis, 0, mover);
+      cyl(9, 40, M.aluDark, "y", x - sx * 4, baseAxis - 30, 0, mover);           // 리드스크류 너트
+      if (sx === 1) parts.liftLabel = marker(mover, x - 20, baseAxis + 160, 0);
     }
-    box(50, 40, 34, M.print, x, axisY, 0, root);                // 베어링 블록
-    cyl(11, 36, M.steel, "x", x, axisY, 0, root);
+    box(50, 40, 34, M.print, x, baseAxis, 0, mover);            // 베어링 블록
+    cyl(11, 36, M.steel, "x", x, baseAxis, 0, mover);
   }
-  // 회전 모터 (기어드 NEMA17)
-  // 50x50 기판 + 프레임은 회전 관성이 크므로 NEMA23 + 고감속 유성기어
+  // 회전 모터: NEMA17 + 27:1 유성기어 (회전축을 무게중심에 맞춰 작은 모터로 충분)
   const sxm = DIM.supportX;
-  box(57, 57, 76, M.black, sxm + 110, axisY, 0, root).rotation.y = Math.PI / 2;
-  cyl(24, 46, M.aluDark, "x", sxm + 50, axisY, 0, root);       // 유성기어 (감속 50:1)
-  box(16, 24, 12, M.black, -sxm + 5, axisY + 40, 20, root);    // 원점 센서
+  box(42, 42, 48, M.black, sxm + 95, baseAxis, 0, mover).rotation.y = Math.PI / 2;
+  cyl(18, 40, M.aluDark, "x", sxm + 50, baseAxis, 0, mover);   // 유성기어 27:1
+  box(16, 24, 12, M.black, -sxm + 5, baseAxis + 40, 20, mover); // 원점 센서
 
   const cradle = buildCradle();
-  cradle.position.y = axisY;
+  cradle.position.y = baseAxis;
   cradle.rotation.x = THREE.MathUtils.degToRad(angleDeg);
-  root.add(cradle);
+  mover.add(cradle);
   parts.cradle = cradle;
   parts.cradleLabel = marker(cradle, -DIM.cradleHalfX * 0.4, 12, DIM.cradleHalfZ);
-  parts.motorLabel = marker(root, DIM.supportX + 110, axisY + 45, 0);
+  parts.motorLabel = marker(mover, DIM.supportX + 95, baseAxis + 45, 0);
 
   const headA = buildHeadA();
   const headB = buildHeadB();
@@ -348,6 +361,7 @@ export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0, lift = fal
   parts.gantryALabel = parts.gantryA.userData.label;
   parts.gantryBLabel = parts.gantryB.userData.label;
   parts.headA = headA; parts.headB = headB;
+  parts.xcA = parts.gantryA.userData.xc; parts.xcB = parts.gantryB.userData.xc;
   parts.tipA = headA.userData.tip; parts.tipB = headB.userData.tip; parts.lens = headA.userData.lens;
 
   // 제어부 / 측정부 / 전원: 프레임 뒷면 바깥에 세워서 장착 (기판 회전 공간 확보)
@@ -364,7 +378,7 @@ export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0, lift = fal
 // 라벨 위치 (부품 기준 월드 좌표 근사)
 export const LABELS = [
   { text: "기판 회전 프레임 (최대 50×50cm)", obj: "cradleLabel" },
-  { text: "회전 모터 (NEMA23 + 50:1 감속기)", obj: "motorLabel" },
+  { text: "회전 모터 (NEMA17 + 27:1 감속기)", obj: "motorLabel" },
   { text: "리프트 (리드스크류로 기판 승강)", obj: "liftLabel" },
   { text: "현미경 카메라 + 링조명", obj: "lens", off: [-40, 60, 0] },
   { text: "탐침 A", obj: "tipA", off: [0, 22, 0] },
@@ -399,4 +413,30 @@ export function clearanceReport(THREEref = THREE) {
   }
   return { swingRadius: Math.round(r), swingTop: Math.round(DIM.axisY + r), swingBottom: Math.round(DIM.axisY - r),
            parkedHeadLowest: Math.round(headMin), margin: Math.round(headMin - DIM.axisY - r) };
+}
+
+// ---------------- 시뮬레이터용: 상태 → 자세 ----------------
+// state: { aZ, aX, aDrop, aArm, bZ, bX, bDrop, bArm, lift(0=내림..1=올림), rot(도) }
+//   aZ/bZ: 갠트리 앞뒤 위치, aX/bX: 헤드 좌우 위치, aDrop/bDrop: Z 하강량(mm), aArm/bArm: 탐침 내림(1) / 올림(0)
+export function applyState(parts, st) {
+  parts.gantryA.position.z = st.aZ; parts.gantryB.position.z = st.bZ;
+  parts.xcA.position.x = st.aX; parts.xcB.position.x = st.bX;
+  parts.headA.position.y = parts.headA.userData.baseY - st.aDrop;
+  parts.headB.position.y = parts.headB.userData.baseY - st.bDrop;
+  const armA = parts.headA.userData.arm, armB = parts.headB.userData.arm;
+  armA.position.y = armA.userData.baseY + (1 - st.aArm) * 22;
+  armB.position.y = armB.userData.baseY + (1 - st.bArm) * 22;
+  if (parts.lift) parts.mover.position.y = st.lift * DIM.liftStroke;
+  parts.cradle.rotation.x = THREE.MathUtils.degToRad(st.rot);
+}
+
+// 헤드 기준점 대비 탐침 끝 / 렌즈 위치 (기판 위 목표점 → 갠트리 좌표 변환에 사용)
+export function headOffsets(parts) {
+  const zero = { aZ: 0, aX: 0, aDrop: 0, aArm: 1, bZ: 0, bX: 0, bDrop: 0, bArm: 1, lift: 1, rot: 0 };
+  applyState(parts, zero);
+  parts.gantryA.parent.updateMatrixWorld(true);
+  const v = new THREE.Vector3();
+  const tipA = parts.tipA.getWorldPosition(v.clone()), tipB = parts.tipB.getWorldPosition(v.clone());
+  const lens = parts.lens.getWorldPosition(v.clone());
+  return { tipA, tipB, lens };
 }
