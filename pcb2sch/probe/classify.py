@@ -40,6 +40,8 @@ class Reading:
     kick_v: float = 0.0          # 전류 계단 직후 튀는 전압 [V]
     vf_fwd: float | None = None  # 고전압 모드 A→B 전압 (None = 도통 없음)
     vf_rev: float | None = None  # 고전압 모드 B→A 전압
+    r_hv: float = float("inf")   # 고전압(2V) 모드 실효 저항 — 다이오드/IC 보호다이오드 경로까지 포함
+    contact_ok: bool = True      # 켈빈 탐침 접촉 확인 (각 헤드의 force-sense 핀 사이 도통)
 
 
 @dataclass
