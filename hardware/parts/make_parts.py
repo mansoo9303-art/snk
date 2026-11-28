@@ -285,6 +285,83 @@ def hand_probe_pen():
     return m
 
 
+# 16. 리프트 모터 마운트 ×1 (바닥판 위, 모터는 아래로 매달리고 축은 위로) -----------------
+def lift_motor_mount():
+    # 출력 방향: 윗판이 출력판 쪽 (뒤집어서 출력), 다리가 위로
+    top = box(58, 58, 5, center_xy=True)
+    m = top
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            m += box(8, 8, 45, (sx * 25 - 4, sy * 25 - 4, 0))
+            foot = box(22, 8, 4, (sx * 25 - 11 + sx * 8, sy * 25 - 4, 41))
+            m += foot
+            m -= slot_x(4.4, 8, 4, (sx * 25 - 4 + sx * 8 - 4, sy * 25, 41))   # 벨트 장력 조절 장공
+    m -= cyl(NEMA17["boss"] + 0.6, 5)
+    for dx in (-15.5, 15.5):
+        for dy in (-15.5, 15.5):
+            m -= counterbored(M3, M3_HEAD, 2, 5, (dx, dy, 0))
+    return m
+
+
+# 17. 리프트 리드스크류 하단 베어링 홀더 ×2 (2040 바닥 가로대 윗면) -----------------------
+def lift_bottom_holder():
+    m = box(40, 70, 10, center_xy=True)
+    m -= cyl(B608["d"] + 0.1, B608["w"], (0, 0, 10 - B608["w"]))
+    m -= cyl(10, 10)
+    for x in (-10, 10):
+        for y in (-25, 25):
+            m -= counterbored(M5, M5_HEAD, 3, 10, (x, y, 0))
+    return m
+
+
+# 18. 리프트 상단판 ×2 (기둥 2개를 묶고, 리드스크류 위 베어링 + 높이 멈춤 볼트 + 광센서) -------
+def lift_top_plate():
+    m = box(60, 160, 10, center_xy=True)
+    for y in (-60, 60):                             # 2040 기둥 끝면 중심 구멍
+        for x in (-10, 10):
+            m -= counterbored(M5, M5_HEAD, 4, 10, (x, y, 0))
+    m -= cyl(B608["d"] + 0.1, B608["w"], (-4, 0, 0))                 # 리드스크류 위 베어링 (아래에서 압입)
+    m -= cyl(10, 10, (-4, 0, 0))
+    m -= cyl(M5, 10, (18, -30, 0))                  # 멈춤 볼트 (아래로, 캐리지가 닿는 높이 조절)
+    m -= hexagon(8.2, 4.2, (18, -30, 10 - 4.2))
+    sensor = box(6, 34, 30, (24, 10, 10))           # 광센서 브라켓 (판 위로 솟음 → 뒤집어 장착)
+    for z in (0, 0):
+        pass
+    sensor -= slot_x(M3, 10, 6, (0, 0, 0)).rotate((0, -90, 0)).translate((24, 17.5, 22))
+    sensor -= slot_x(M3, 10, 6, (0, 0, 0)).rotate((0, -90, 0)).translate((24, 17.5 + ENDSTOP_HOLES, 22))
+    return m + sensor
+
+
+# 19. 케이블 체인 고정구 ×6 (10×15 체인, 2040 T너트) -----------------------------------
+def cable_chain_mount():
+    m = box(40, 22, 4)
+    for x in (8, 32):
+        m -= cyl(M5, 4, (x, 11, 0))
+    for y in (6, 16):
+        m -= slot_x(M3, 12, 4, (14, y, 0))          # 체인 끝 브라켓 (위치 조절 장공)
+    m += box(40, 3, 12, (0, 19, 0))
+    for x in (6, 20, 34):
+        m -= box(4, 3, 2.2, (x - 2, 19, 7))         # 케이블 타이 구멍
+    return m
+
+
+# 20. 제어부 보드 판 ×2 (구멍 격자 10mm → 보드·전원 모듈을 자유롭게 고정, 프레임 뒷면 2040) ---
+def electronics_tray():
+    W, H = 200, 170
+    m = box(W, H, 3)
+    m += box(W, 3, 8, (0, 0, 0)) + box(W, 3, 8, (0, H - 3, 0)) + box(3, H, 8) + box(3, H, 8, (W - 3, 0, 0))
+    for x in range(15, W - 10, 10):
+        for y in range(15, H - 10, 10):
+            m -= cyl(2.9, 3, (x, y, 0))              # M3 셀프탭 / 스페이서
+    for x in (20, W - 20):
+        for y in (-0.01, H - 10):
+            m += box(16, 10, 3, (x - 8, y if y > 0 else 0, 0))
+    for x in (20, W - 20):
+        m -= slot_x(M5, 6, 3, (x - 3, 5, 0))
+        m -= slot_x(M5, 6, 3, (x - 3, H - 5, 0))
+    return m
+
+
 PARTS = {
     "y_carriage_block": (y_carriage_block, 4, "Y 캐리지 엔드블록 (갠트리 빔 양끝)"),
     "x_carriage": (x_carriage, 2, "X 캐리지 + Z 레일·모터 선반"),
@@ -303,6 +380,11 @@ PARTS = {
     "belt_clamp": (belt_clamp, 8, "GT2 벨트 클램프"),
     "camera_mount_up": (camera_mount_up, 1, "상향 보정 카메라 마운트"),
     "hand_probe_pen": (hand_probe_pen, 2, "손 탐침 펜 (책상 시험용, 켈빈 홀더 장착)"),
+    "lift_motor_mount": (lift_motor_mount, 1, "리프트 모터 마운트 (바닥판, 장공으로 벨트 장력)"),
+    "lift_bottom_holder": (lift_bottom_holder, 2, "리드스크류 하단 608 베어링 홀더"),
+    "lift_top_plate": (lift_top_plate, 2, "리프트 상단판 (위 베어링 + 멈춤 볼트 + 광센서)"),
+    "cable_chain_mount": (cable_chain_mount, 6, "케이블 체인 고정구"),
+    "electronics_tray": (electronics_tray, 2, "제어부 보드 판 (10mm 구멍 격자)"),
 }
 
 

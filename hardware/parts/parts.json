@@ -219,5 +219,70 @@
   "name": "hand_probe_pen",
   "qty": 2,
   "desc": "손 탐침 펜 (책상 시험용, 켈빈 홀더 장착)"
+ },
+ {
+  "file": "lift_motor_mount.stl",
+  "size_mm": [
+   88.0,
+   58.0,
+   45.0
+  ],
+  "volume_cm3": 25.6,
+  "watertight": true,
+  "name": "lift_motor_mount",
+  "qty": 1,
+  "desc": "리프트 모터 마운트 (바닥판, 장공으로 벨트 장력)"
+ },
+ {
+  "file": "lift_bottom_holder.stl",
+  "size_mm": [
+   40.0,
+   70.0,
+   10.0
+  ],
+  "volume_cm3": 23.6,
+  "watertight": true,
+  "name": "lift_bottom_holder",
+  "qty": 2,
+  "desc": "리드스크류 하단 608 베어링 홀더"
+ },
+ {
+  "file": "lift_top_plate.stl",
+  "size_mm": [
+   60.0,
+   160.0,
+   40.0
+  ],
+  "volume_cm3": 97.1,
+  "watertight": true,
+  "name": "lift_top_plate",
+  "qty": 2,
+  "desc": "리프트 상단판 (위 베어링 + 멈춤 볼트 + 광센서)"
+ },
+ {
+  "file": "cable_chain_mount.stl",
+  "size_mm": [
+   40.0,
+   22.0,
+   12.0
+  ],
+  "volume_cm3": 3.8,
+  "watertight": true,
+  "name": "cable_chain_mount",
+  "qty": 6,
+  "desc": "케이블 체인 고정구"
+ },
+ {
+  "file": "electronics_tray.stl",
+  "size_mm": [
+   200.0,
+   170.0,
+   8.0
+  ],
+  "volume_cm3": 106.9,
+  "watertight": true,
+  "name": "electronics_tray",
+  "qty": 2,
+  "desc": "제어부 보드 판 (10mm 구멍 격자)"
  }
 ]
