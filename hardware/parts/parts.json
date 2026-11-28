@@ -206,5 +206,18 @@
   "name": "camera_mount_up",
   "qty": 1,
   "desc": "상향 보정 카메라 마운트"
+ },
+ {
+  "file": "hand_probe_pen.stl",
+  "size_mm": [
+   16.0,
+   16.0,
+   110.0
+  ],
+  "volume_cm3": 15.2,
+  "watertight": true,
+  "name": "hand_probe_pen",
+  "qty": 2,
+  "desc": "손 탐침 펜 (책상 시험용, 켈빈 홀더 장착)"
  }
 ]

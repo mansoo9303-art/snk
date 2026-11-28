@@ -273,6 +273,18 @@ def camera_mount_up():
     return m
 
 
+# 15. 손 탐침 펜 ×2 (책상 시험용, probe_holder 를 끼워 씀) ---------------------------
+def hand_probe_pen():
+    m = cyl(16, 110)
+    for z in range(40, 90, 6):                      # 손잡이 홈
+        m -= cyl(17, 2, (0, 0, z)) - cyl(14.6, 2, (0, 0, z))
+    m -= box(8.5, 8.5, 32, (-4.25, -4.25, 0))       # 홀더 머리 + 스프링 공간
+    m -= cyl(6.5, 110)                              # 홀더 축 통과
+    m -= cyl(4.2, 110, (4.6, 0, 0))                 # 4선 케이블 통로
+    m -= box(3, 16, 4, (-1.5, -8, 70))              # 빠짐 방지 핀 창
+    return m
+
+
 PARTS = {
     "y_carriage_block": (y_carriage_block, 4, "Y 캐리지 엔드블록 (갠트리 빔 양끝)"),
     "x_carriage": (x_carriage, 2, "X 캐리지 + Z 레일·모터 선반"),
@@ -290,6 +302,7 @@ PARTS = {
     "shaft_bearing_block": (shaft_bearing_block, 4, "동기 샤프트 608 베어링 블록"),
     "belt_clamp": (belt_clamp, 8, "GT2 벨트 클램프"),
     "camera_mount_up": (camera_mount_up, 1, "상향 보정 카메라 마운트"),
+    "hand_probe_pen": (hand_probe_pen, 2, "손 탐침 펜 (책상 시험용, 켈빈 홀더 장착)"),
 }
 
 

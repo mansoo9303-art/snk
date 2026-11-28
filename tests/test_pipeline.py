@@ -52,3 +52,15 @@ def test_perspective_photo(samples):
     img = cv2.imread(str(samples / "out3" / "overlay_top.png"))
     sx, sy = img.shape[1] / syn.W, img.shape[0] / syn.H
     assert _groups_by_name(r, sx, sy) == {frozenset(g) for g in syn.EXPECTED_TOP_ONLY}
+
+
+def test_meter_parse_reading():
+    """측정기 펌웨어 JSON → Reading → 판단."""
+    from pcb2sch.probe.classify import Kind, judge
+    from pcb2sch.probe.meter import parse_reading
+    short = parse_reading('{"r_ohm":0.012,"dvdt":0,"kick_v":0,"vf_fwd":null,"vf_rev":null,"r_hv":0.012,"range":0}')
+    assert judge(short).kind == Kind.SHORT
+    diode = parse_reading('{"r_ohm":null,"dvdt":0,"kick_v":0,"vf_fwd":0.61,"vf_rev":null,"r_hv":1220,"range":-1}')
+    assert judge(diode).kind == Kind.DIODE
+    coil = parse_reading('{"r_ohm":0.03,"dvdt":0,"kick_v":0.08,"vf_fwd":null,"vf_rev":null,"r_hv":0.03,"range":0}')
+    assert judge(coil).kind == Kind.INDUCTOR
