@@ -19,6 +19,10 @@ export function computeDim(boardW, boardD) {
     frameH: railY - 2,
     railY,
     zStroke: beamY - headBelowBeam - axisY - 8, // 주차 ↔ 측정(탐침이 기판에 닿음)
+    // 리프트 방식: 헤드 Z는 짧게, 대신 회전 프레임 전체가 위아래로 이동
+    zShort: 80,
+    axisHigh: beamY - headBelowBeam - 80 - 8,   // 측정할 때 회전축 높이 (리프트 올림)
+    liftStroke: beamY - headBelowBeam - 80 - 8 - axisY,
   };
 }
 export let DIM = computeDim(500, 500);          // 최대 기판 50 x 50 cm
@@ -226,10 +230,12 @@ function marker(parent, x, y, z) {
 }
 
 // Z축: 헤드 뒤 수직 프로파일 + 위쪽 Z 모터 (캐리지를 관통해 위아래로 이동)
+let zColLen = 330;                       // 긴 Z축 330mm / 리프트 방식 170mm
 function addZColumn(g) {
-  extrusion(20, 330, 20, 0, 195, -14, g);
-  box(12, 330, 6, M.steel, 0, 195, -1, g);
-  nema17(34, g, 0, 382, -14);
+  const L = zColLen, c = 30 + L / 2;
+  extrusion(20, L, 20, 0, c, -14, g);
+  box(12, L, 6, M.steel, 0, c, -1, g);
+  nema17(34, g, 0, 30 + L + 22, -14);
 }
 
 function buildHeadB() {
@@ -271,10 +277,14 @@ function buildGantry(z, head, headX, faceSign, motorSide, zDrop) {
 }
 
 // ---------------- 전체 ----------------
-export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0 } = {}) {
+export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0, lift = false, down = lift && angleDeg !== 0 } = {}) {
   const root = new THREE.Group();
-  const parts = {};
-  const { frameW: W, frameD: D, frameH: H, axisY } = DIM;
+  const parts = { lift };
+  const { frameW: W, frameD: D, frameH: H } = DIM;
+  // 리프트: 측정할 때는 위로(axisHigh), 뒤집을 때는 아래로(axisY) 내려서 회전
+  const axisY = lift && !down ? DIM.axisHigh : DIM.axisY;
+  parts.axisY = axisY;
+  zColLen = lift ? 170 : 330;
   const hx = W / 2 - 20, hz = D / 2 - 20;
 
   box(W + 80, 8, D + 80, M.base, 0, -4, 0, root);              // 바닥판
@@ -290,10 +300,28 @@ export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0 } = {}) {
 
   // 회전 프레임 지지대
   for (const sx of [-1, 1]) {
-    extrusion(40, 40, D - 80, sx * DIM.supportX, 20, 0, root);
-    extrusion(40, axisY - 40, 40, sx * DIM.supportX, (axisY - 40) / 2 + 40, 0, root);
-    box(50, 40, 34, M.print, sx * DIM.supportX, axisY, 0, root);        // 베어링 블록
-    cyl(11, 36, M.steel, "x", sx * DIM.supportX, axisY, 0, root);
+    const x = sx * DIM.supportX;
+    extrusion(40, 40, D - 80, x, 20, 0, root);
+    if (!lift) {
+      extrusion(40, axisY - 40, 40, x, (axisY - 40) / 2 + 40, 0, root);
+    } else {
+      // 리프트 기둥: 수직 프로파일 2개 + 리니어 레일 + 리드스크류(T8) + 아래 모터
+      const top = DIM.axisHigh + 70, hgt = top - 40;
+      for (const dz of [-60, 60]) {
+        extrusion(40, hgt, 40, x + sx * 10, 40 + hgt / 2, dz, root);
+        box(6, hgt - 20, 12, M.steel, x - sx * 12, 40 + hgt / 2, dz, root);   // 리니어 레일
+      }
+      cyl(4, hgt - 30, M.steel, "y", x - sx * 4, 40 + hgt / 2 + 10, 0, root);   // 리드스크류
+      nema17(40, root, x - sx * 4, 62, 0);                                       // 리프트 모터
+      box(60, 14, 160, M.alu, x + sx * 10, top + 7, 0, root);                    // 기둥 상단 연결판
+      box(16, 10, 30, M.print, x - sx * 4, DIM.axisHigh + 50, -40, root);        // 상단 멈춤쇠
+      // 리프트 캐리지 (베어링 블록을 싣고 오르내림)
+      box(30, 90, 150, M.print, x - sx * 4, axisY, 0, root);
+      cyl(9, 40, M.aluDark, "y", x - sx * 4, axisY - 30, 0, root);              // 리드스크류 너트
+      if (sx === 1) parts.liftLabel = marker(root, x - 20, axisY + 160, 0);
+    }
+    box(50, 40, 34, M.print, x, axisY, 0, root);                // 베어링 블록
+    cyl(11, 36, M.steel, "x", x, axisY, 0, root);
   }
   // 회전 모터 (기어드 NEMA17)
   // 50x50 기판 + 프레임은 회전 관성이 크므로 NEMA23 + 고감속 유성기어
@@ -313,7 +341,7 @@ export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0 } = {}) {
   const headA = buildHeadA();
   const headB = buildHeadB();
   parts.railLabel = marker(root, -(W / 2 - 20), DIM.railY + 10, D / 2 - 60);
-  const zDrop = parked ? 0 : DIM.zStroke;                      // 주차: 헤드를 끝까지 올림
+  const zDrop = parked ? 0 : (lift ? DIM.zShort : DIM.zStroke);   // 주차: 헤드를 끝까지 올림
   parts.gantryA = buildGantry(-70, headA, -40, 1, 1, zDrop);
   parts.gantryB = buildGantry(110, headB, 70, -1, -1, zDrop);
   root.add(parts.gantryA, parts.gantryB);
@@ -337,6 +365,7 @@ export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0 } = {}) {
 export const LABELS = [
   { text: "기판 회전 프레임 (최대 50×50cm)", obj: "cradleLabel" },
   { text: "회전 모터 (NEMA23 + 50:1 감속기)", obj: "motorLabel" },
+  { text: "리프트 (리드스크류로 기판 승강)", obj: "liftLabel" },
   { text: "현미경 카메라 + 링조명", obj: "lens", off: [-40, 60, 0] },
   { text: "탐침 A", obj: "tipA", off: [0, 22, 0] },
   { text: "탐침 B", obj: "tipB", off: [0, 22, 0] },
