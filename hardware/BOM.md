@@ -39,14 +39,14 @@
 | 부품 | 규격 / 수량 | 예상가 | 링크 |
 |---|---|---|---|
 | 알루미늄 프로파일 2040 | 약 14.5m, 재단 목록은 [BUILD.md](BUILD.md) | 7~10만 | [A](https://www.aliexpress.com/w/wholesale-2040-v-slot-aluminum-profile.html) · [N](https://search.shopping.naver.com/search/all?query=2040%20%EC%95%8C%EB%A3%A8%EB%AF%B8%EB%8A%84%20%ED%94%84%EB%A1%9C%ED%8C%8C%EC%9D%BC%20%EC%9E%AC%EB%8B%A8) |
-| 알루미늄 프로파일 2020 | 회전 프레임·헤드 Z기둥, 약 2.8m | 1~1.5만 | [A](https://www.aliexpress.com/w/wholesale-2020-v-slot-aluminum-profile.html) · [N](https://search.shopping.naver.com/search/all?query=2020%20%EC%95%8C%EB%A3%A8%EB%AF%B8%EB%8A%84%20%ED%94%84%EB%A1%9C%ED%8C%8C%EC%9D%BC%20%EC%9E%AC%EB%8B%A8) |
+| 알루미늄 프로파일 2020 | 회전 프레임·헤드 Z기둥·클램프 바·받침 바, 약 4.6m | 1.5~2만 | [A](https://www.aliexpress.com/w/wholesale-2020-v-slot-aluminum-profile.html) · [N](https://search.shopping.naver.com/search/all?query=2020%20%EC%95%8C%EB%A3%A8%EB%AF%B8%EB%8A%84%20%ED%94%84%EB%A1%9C%ED%8C%8C%EC%9D%BC%20%EC%9E%AC%EB%8B%A8) |
 | 코너 브라켓 + T너트 + M5 볼트 | 브라켓 약 40개, T너트 100개 | 2~3만 | [A](https://www.aliexpress.com/w/wholesale-2020-2040-corner-bracket-t-nut-kit.html) · [N](https://search.shopping.naver.com/search/all?query=%EC%95%8C%EB%A3%A8%EB%AF%B8%EB%8A%84%20%ED%94%84%EB%A1%9C%ED%8C%8C%EC%9D%BC%20%EC%BD%94%EB%84%88%20%EB%B8%8C%EB%9D%BC%EC%BC%93%20T%EB%84%88%ED%8A%B8) |
 | 리니어 가이드 MGN12H | 700mm ×4 (Y축 2, 빔 X축 2, 블록 포함) | 6~8만 | [A](https://www.aliexpress.com/w/wholesale-MGN12H-linear-rail-800mm.html) · [N](https://search.shopping.naver.com/search/all?query=MGN12%20%EB%A6%AC%EB%8B%88%EC%96%B4%20%EA%B0%80%EC%9D%B4%EB%93%9C%20800mm) |
 | 리니어 가이드 MGN9H | 헤드 Z축 150mm ×2 | 1.5~2만 | [A](https://www.aliexpress.com/w/wholesale-MGN9H-linear-rail-150mm.html) · [N](https://search.shopping.naver.com/search/all?query=MGN9%20%EB%A6%AC%EB%8B%88%EC%96%B4%20%EA%B0%80%EC%9D%B4%EB%93%9C) |
 | 8mm 샤프트 + LM8UU + SK8 | 리프트 안내용 650mm ×4, LM8UU ×8, SK8 ×8 | 2~3만 | [A](https://www.aliexpress.com/w/wholesale-8mm-linear-shaft-700mm-LM8UU-SK8.html) · [N](https://search.shopping.naver.com/search/all?query=8mm%20%EB%A6%AC%EB%8B%88%EC%96%B4%20%EC%83%A4%ED%94%84%ED%8A%B8%20LM8UU) |
 | T8 리드스크류 | 리프트용 400mm ×2 (**리드 2mm**, 스스로 잠김) + 헤드 Z용 150mm ×2 (안티백래시 너트) + 커플러 5→8mm ×4 | 2~3만 | [A](https://www.aliexpress.com/w/wholesale-T8-lead-screw-400mm-anti-backlash-nut.html) · [N](https://search.shopping.naver.com/search/all?query=T8%20%EB%A6%AC%EB%93%9C%EC%8A%A4%ED%81%AC%EB%A5%98%20400mm) |
 | GT2 벨트·풀리·아이들러 | 벨트 10m, 20T 풀리 ×10, 아이들러 ×10, 리프트 동기용 폐루프 벨트 1개 | 2~3만 | [A](https://www.aliexpress.com/w/wholesale-GT2-belt-10m-20T-pulley-idler-kit-6mm.html) · [N](https://search.shopping.naver.com/search/all?query=GT2%20%EB%B2%A8%ED%8A%B8%20%ED%92%80%EB%A6%AC%20%EC%95%84%EC%9D%B4%EB%93%A4%EB%9F%AC) |
-| 8mm 동기 샤프트 + KFL08 베어링 | Y축 양쪽 동시 구동용 ×2, 회전축 ×2 | 1~1.5만 | [A](https://www.aliexpress.com/w/wholesale-KFL08-pillow-block-bearing-8mm.html) · [N](https://search.shopping.naver.com/search/all?query=KFL08%20%EB%B2%A0%EC%96%B4%EB%A7%81) |
+| 8mm 동기 샤프트 + 608ZZ 베어링 | 샤프트 800mm ×2, 608ZZ ×10 (동기 샤프트 4, 회전축 2, 예비) — 베어링 자리는 출력 부품에 포함 | 1~1.5만 | [A](https://www.aliexpress.com/w/wholesale-608ZZ-bearing-10pcs.html) · [N](https://search.shopping.naver.com/search/all?query=608ZZ%20%EB%B2%A0%EC%96%B4%EB%A7%81) |
 | 스테핑모터 NEMA17 (42-40) | 갠트리 X·Y·Z ×2세트 = 6개 + 리프트 1개 = **7개** | 6~9만 | [A](https://www.aliexpress.com/w/wholesale-nema17-stepper-motor-42-40-1.5A.html) · [N](https://search.shopping.naver.com/search/all?query=NEMA17%20%EC%8A%A4%ED%85%8C%ED%95%91%EB%AA%A8%ED%84%B0) |
 | NEMA17 + 유성기어 27:1 | 기판 회전용 1개 | 2.5~4만 | [A](https://www.aliexpress.com/w/wholesale-nema17-planetary-gearbox-27%3A1-stepper.html) · [N](https://search.shopping.naver.com/search/all?query=NEMA17%20%EC%9C%A0%EC%84%B1%EA%B8%B0%EC%96%B4%20%EC%8A%A4%ED%85%8C%ED%95%91%EB%AA%A8%ED%84%B0) |
 | MG90S 서보 | 탐침 누르기 ×2 (+예비 1) | 0.6~1만 | [A](https://www.aliexpress.com/w/wholesale-MG90S-metal-gear-servo.html) · [N](https://search.shopping.naver.com/search/all?query=MG90S%20%EC%84%9C%EB%B3%B4) |
@@ -54,7 +54,7 @@
 | 광 엔드스톱 | 탐침 접촉 감지 ×2, 회전 원점 ×1, 리프트 상단 ×1 (+예비) | 0.5~1만 | [A](https://www.aliexpress.com/w/wholesale-optical-endstop-module-3d-printer.html) · [N](https://search.shopping.naver.com/search/all?query=%EA%B4%91%20%EC%97%94%EB%93%9C%EC%8A%A4%ED%86%B1%20%EB%AA%A8%EB%93%88) |
 | PETG 필라멘트 | 2kg (캐리지, 클램프, 멈춤쇠, 받침핀 등 출력) | 3~4만 | [A](https://www.aliexpress.com/w/wholesale-PETG-filament-1.75mm-1kg.html) · [N](https://search.shopping.naver.com/search/all?query=PETG%20%ED%95%84%EB%9D%BC%EB%A9%98%ED%8A%B8%201.75) |
 
-3D프린터가 없으면 출력 대행비로 **약 10~15만원**이 더 듭니다.
+출력 부품 STL은 [parts/](parts/)에 있습니다 (16종, PETG 약 1.2kg).
 
 ### 제어·측정부 (약 18~25만원)
 | 부품 | 규격 / 수량 | 예상가 | 링크 |
@@ -71,10 +71,10 @@
 | 케이블 체인 + 배선 | 10×15mm 체인 3m, 4심 실리콘 전선 | 2~3만 |
 | 전원 공급식 USB 허브 | 7포트 (DLC32 ×2, ESP32, 현미경, 웹캠) | 1.5~2만 | [A](https://www.aliexpress.com/w/wholesale-powered-USB-hub-7-port.html) · [N](https://search.shopping.naver.com/search/all?query=%EC%9C%A0%EC%A0%84%EC%9B%90%20USB%20%ED%97%88%EB%B8%8C%207%ED%8F%AC%ED%8A%B8) | [A](https://www.aliexpress.com/w/wholesale-cable-drag-chain-10x15mm.html) · [N](https://search.shopping.naver.com/search/all?query=%EC%BC%80%EC%9D%B4%EB%B8%94%20%EC%B2%B4%EC%9D%B8%2010x15) |
 
-### 영상부 (약 3~5.5만원)
+### 영상부 (약 1~1.5만원, 현미경 카메라 보유)
 | 부품 | 규격 / 수량 | 예상가 | 링크 |
 |---|---|---|---|
-| USB 디지털 현미경 | 1080p, 링조명 내장, 가벼운 원통형 (거치대는 버리고 헤드에 장착) | 2~4만 | [A](https://www.aliexpress.com/w/wholesale-USB-digital-microscope-1080p-8-led-stand.html) · [N](https://search.shopping.naver.com/search/all?query=USB%20%EB%94%94%EC%A7%80%ED%84%B8%20%ED%98%84%EB%AF%B8%EA%B2%BD%201080p) |
+| ~~USB 디지털 현미경~~ | **이미 보유한 C마운트 현미경 카메라 사용** (렌즈 지름 실측 필요) | 0 | [A](https://www.aliexpress.com/w/wholesale-USB-digital-microscope-1080p-8-led-stand.html) · [N](https://search.shopping.naver.com/search/all?query=USB%20%EB%94%94%EC%A7%80%ED%84%B8%20%ED%98%84%EB%AF%B8%EA%B2%BD%201080p) |
 | USB 웹캠 모듈 | 상향 보정 카메라 1개 | 1~1.5만 | [A](https://www.aliexpress.com/w/wholesale-USB-webcam-1080p-module.html) · [N](https://search.shopping.naver.com/search/all?query=USB%20%EC%9B%B9%EC%BA%A0%201080p) |
 
 ## 4. 합계
@@ -83,9 +83,9 @@
 |---|---|
 | 기구부 | 40~55만원 |
 | 제어·측정부 | 18~25만원 |
-| 영상부 | 3~5.5만원 |
-| **소계** | **약 61~85만원** |
-| 배송비, 예비 부품 (+15%) | **총 약 70~95만원** |
+| 영상부 | 1~1.5만원 |
+| **소계** | **약 59~81만원** |
+| 배송비, 예비 부품 (+15%) | **총 약 68~93만원** |
 | (3D프린터가 없으면) 출력 대행 | +10~15만원 |
 
 ## 5. 사는 순서 (실패 비용 줄이기)
