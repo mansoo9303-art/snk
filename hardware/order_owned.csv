@@ -1,5 +1,5 @@
 ﻿차수,분류,품목,규격/옵션,수량,단위,예상가 최소(원),예상가 최대(원),알리 검색,네이버 검색,메모,제외 이유
-1,측정부,ESP32-S3 개발보드,"N16R8, USB-C",2,개,8000,15000,https://www.aliexpress.com/w/wholesale-ESP32-S3-devkit-N16R8.html,https://search.shopping.naver.com/search/all?query=ESP32-S3%20%EA%B0%9C%EB%B0%9C%EB%B3%B4%EB%93%9C,1개 예비,보유 ESP32 사용 (일반 ESP32면 펌웨어 핀만 바꿔 드림)
+1,측정부,ESP32-S3 개발보드,"N16R8, USB-C",2,개,8000,15000,https://www.aliexpress.com/w/wholesale-ESP32-S3-devkit-N16R8.html,https://search.shopping.naver.com/search/all?query=ESP32-S3%20%EA%B0%9C%EB%B0%9C%EB%B3%B4%EB%93%9C,1개 예비,"보유 ESP32-C3 사용 (PCF8574 확장 모듈 추가, 펌웨어 자동 대응)"
 1,측정부,2N2222 / 1N4148 / BAT54S,소신호 부품 각 10개,1,세트,3000,5000,https://www.aliexpress.com/w/wholesale-BAT54S-SOT23.html,https://search.shopping.naver.com/search/all?query=BAT54S,,전기부품 보유 (BAT54S 없으면 1N5819로 대체 가능)
 1,측정부,금속피막 저항 키트,"1% 1/4W, 여러 값",1,세트,5000,8000,https://www.aliexpress.com/w/wholesale-1%25-metal-film-resistor-kit.html,https://search.shopping.naver.com/search/all?query=%EA%B8%88%EC%86%8D%ED%94%BC%EB%A7%89%20%EC%A0%80%ED%95%AD%20%ED%82%A4%ED%8A%B8,,전기부품 보유
 1,측정부,콘덴서,"1µF 필름 ×4, 10µF ×4, 100nF ×10",1,세트,2000,4000,https://www.aliexpress.com/w/wholesale-1uF-film-capacitor.html,https://search.shopping.naver.com/search/all?query=%ED%95%84%EB%A6%84%20%EC%BD%98%EB%8D%B4%EC%84%9C%201uF,,전기부품 보유

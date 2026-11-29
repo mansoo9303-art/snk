@@ -1,5 +1,6 @@
 ﻿차수,분류,품목,규격/옵션,수량,단위,예상가 최소(원),예상가 최대(원),알리 검색,네이버 검색,메모,구매완료
 1,측정부,ADS1115 ADC 모듈,"16비트 4채널, I2C",1,개,2500,5000,https://www.aliexpress.com/w/wholesale-ADS1115-16-bit-ADC-module.html,https://search.shopping.naver.com/search/all?query=ADS1115%20%EB%AA%A8%EB%93%88,1개 예비 / 예비 제외,
+1,측정부,PCF8574 I2C 확장 모듈,주소 0x20 (ESP32-C3 핀 부족 보완),1,개,1500,3000,https://www.aliexpress.com/w/wholesale-PCF8574-IO-expansion-module.html,https://search.shopping.naver.com/search/all?query=PCF8574%20%EB%AA%A8%EB%93%88,보유 ESP32-C3용,
 1,측정부,MCP6004,DIP-14 레일투레일 쿼드 OP앰프,2,개,3000,6000,https://www.aliexpress.com/w/wholesale-MCP6004-DIP.html,https://search.shopping.naver.com/search/all?query=MCP6004,,
 1,측정부,MCP6002,DIP-8 레일투레일 듀얼 OP앰프,2,개,2000,4000,https://www.aliexpress.com/w/wholesale-MCP6002-DIP.html,https://search.shopping.naver.com/search/all?query=MCP6002,,
 1,측정부,TL431,TO-92 기준전압,5,개,1000,2000,https://www.aliexpress.com/w/wholesale-TL431-TO92.html,https://search.shopping.naver.com/search/all?query=TL431,,

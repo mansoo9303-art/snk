@@ -13,12 +13,33 @@
 #include <Wire.h>
 
 // ---- 핀 ----
-const int PIN_CH_OFF[4] = {4, 5, 6, 7};   // HIGH = 채널 끔
-const int PIN_VI_SHUNT = 15;              // HIGH = V-I 분로 켬
-const int PIN_RAIL_PWM = 16;
-const int PIN_POLARITY = 17;              // HIGH = A/B 뒤바꿈
-const int PIN_KICK_ADC = 1;               // 차동증폭(이득 20) 출력
-const int PIN_SDA = 8, PIN_SCL = 9;
+// 보드는 Arduino IDE 의 보드 선택으로 자동 구분 (ESP32-C3 / ESP32-S3)
+#if defined(CONFIG_IDF_TARGET_ESP32C3)
+  // ESP32-C3 슈퍼미니: 핀이 적어서 느린 신호는 PCF8574(I2C 0x20)로
+  //   PCF P0~P3 = 채널 1~4 (LOW = 켬, 전원 켤 때 HIGH = 모두 꺼짐)
+  //   PCF P4    = V-I 분로 (HIGH = 켬)   PCF P6 = 리프트 상단 센서, P7 = 회전 원점 센서 (입력)
+  #define USE_PCF 1
+  const int PIN_KICK_ADC = 0;             // ADC1_CH0
+  const int PIN_RAIL_PWM = 1;
+  const int PIN_SDA = 5, PIN_SCL = 6;     // ADS1115 + PCF8574 공용
+  const int PIN_POLARITY = 21;            // HIGH = A/B 뒤바꿈
+  // 3차 예약: 리프트 STEP 3 / DIR 4, 회전 STEP 7 / DIR 10, 드라이버 EN 20
+  // (GPIO 2, 8, 9 는 부팅용 핀이라 쓰지 않음)
+  const int PIN_CH_OFF[4] = {-1, -1, -1, -1};
+  const int PIN_VI_SHUNT = -1;
+  const uint8_t PCF_ADDR = 0x20;
+  uint8_t pcfOut = 0xCF;                  // P0~P3 HIGH(꺼짐), P4 LOW(분로 끔), P5 미사용, P6·P7 HIGH(입력)
+  void pcfWrite() { Wire.beginTransmission(PCF_ADDR); Wire.write(pcfOut); Wire.endTransmission(); }
+#else
+  // ESP32-S3
+  #define USE_PCF 0
+  const int PIN_CH_OFF[4] = {4, 5, 6, 7};   // HIGH = 채널 끔
+  const int PIN_VI_SHUNT = 15;              // HIGH = V-I 분로 켬
+  const int PIN_RAIL_PWM = 16;
+  const int PIN_POLARITY = 17;              // HIGH = A/B 뒤바꿈
+  const int PIN_KICK_ADC = 1;               // 차동증폭(이득 20) 출력
+  const int PIN_SDA = 8, PIN_SCL = 9;
+#endif
 
 // ---- 회로 상수 ----
 const float VSET = 0.0499f;                         // 싱크 저항 양단 전압
@@ -35,13 +56,39 @@ float rOffset = 0.0f;          // 0Ω 오프셋
 float railNow = -1;
 
 void channelsOff() {
+#if USE_PCF
+  pcfOut = (pcfOut | 0x0F) & ~0x10; pcfWrite();
+#else
   for (int i = 0; i < 4; i++) digitalWrite(PIN_CH_OFF[i], HIGH);
   digitalWrite(PIN_VI_SHUNT, LOW);
+#endif
 }
 
 void channelOn(int ch) {
   channelsOff();
+#if USE_PCF
+  pcfOut &= ~(1 << ch); pcfWrite();
+#else
   digitalWrite(PIN_CH_OFF[ch], LOW);
+#endif
+}
+
+void viShunt(bool on) {
+#if USE_PCF
+  if (on) pcfOut |= 0x10; else pcfOut &= ~0x10;
+  pcfWrite();
+#else
+  digitalWrite(PIN_VI_SHUNT, on ? HIGH : LOW);
+#endif
+}
+
+// 코일 판별용: 채널을 '바로' 켬 (이미 다른 채널은 꺼진 상태에서 호출)
+void channelOnFast(int ch) {
+#if USE_PCF
+  pcfOut &= ~(1 << ch); pcfWrite();       // I2C 400kHz 에서 약 30µs 지연 — 측정 창(400µs)보다 충분히 짧음
+#else
+  digitalWrite(PIN_CH_OFF[ch], LOW);
+#endif
 }
 
 void setRail(float v) {
@@ -78,7 +125,7 @@ float measureKick(int ch) {
   channelsOff();
   delay(2);
   int base = analogRead(PIN_KICK_ADC);
-  digitalWrite(PIN_CH_OFF[ch], LOW);
+  channelOnFast(ch);
   int peak = base;
   uint32_t t0 = micros();
   while (micros() - t0 < 400) {
@@ -148,7 +195,7 @@ void cmdVI(int n, float vmax) {
   channelsOff();
   setRail(0.0f);
   if (fabs(readDut()) > RESIDUAL_LIMIT) { Serial.println("{\"error\":\"residual_voltage\"}"); return; }
-  digitalWrite(PIN_VI_SHUNT, HIGH);
+  viShunt(true);
   Serial.print("{\"vi\":[");
   bool first = true;
   for (int pol = 0; pol < 2; pol++) {
@@ -194,14 +241,17 @@ void cmdCal(float ohms) {
 
 void setup() {
   Serial.begin(115200);
+  Wire.begin(PIN_SDA, PIN_SCL);
+  Wire.setClock(400000);
+#if !USE_PCF
   for (int i = 0; i < 4; i++) { pinMode(PIN_CH_OFF[i], OUTPUT); }
   pinMode(PIN_VI_SHUNT, OUTPUT);
+#endif
   pinMode(PIN_POLARITY, OUTPUT);
   channelsOff();
   setPolarity(false);
   ledcAttach(PIN_RAIL_PWM, 20000, 12);
   analogReadResolution(12);
-  Wire.begin(PIN_SDA, PIN_SCL);
   if (!ads.begin(0x48)) Serial.println("{\"error\":\"ads1115_not_found\"}");
   ads.setDataRate(RATE_ADS1115_860SPS);
   prefs.begin("meter", false);

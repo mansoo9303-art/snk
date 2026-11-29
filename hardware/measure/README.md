@@ -82,6 +82,28 @@
 | RL2 | ADS 감지선 S+ / S− ↔ 탐침 A-S / 탐침 B-S 교차 연결 |
 | 구동 | 코일 2개 병렬, GPIO17 → 1kΩ → 2N2222 베이스, 코일 양단 1N4148 역기전력 다이오드 |
 
+
+### ESP32-C3 슈퍼미니 사용 시 (보유 보드)
+C3는 쓸 수 있는 핀이 약 13개라, 느린 디지털 신호를 **PCF8574 I2C 확장 모듈(주소 0x20)**로 옮긴다.
+펌웨어는 Arduino IDE에서 보드를 'ESP32C3 Dev Module'로 고르면 자동으로 이 배치를 쓴다.
+
+| 신호 | ESP32-S3 | **ESP32-C3** |
+|---|---|---|
+| I2C SDA / SCL (ADS1115 + PCF8574 공용) | GPIO8 / GPIO9 | **GPIO5 / GPIO6** |
+| 레일 PWM | GPIO16 | **GPIO1** |
+| 코일 감지 ADC | GPIO1 | **GPIO0** (ADC1_CH0) |
+| 극성 릴레이 | GPIO17 | **GPIO21** |
+| 채널 1~4 끄기 (Qen 게이트) | GPIO4~7 | **PCF P0~P3** (LOW = 켬, 전원 켤 때 모두 꺼짐) |
+| V-I 분로 (Q5 게이트) | GPIO15 | **PCF P4** (HIGH = 켬, 게이트 풀다운 10kΩ 유지) |
+| 리프트 상단 센서 / 회전 원점 센서 | (3차) | **PCF P6 / P7** (입력) |
+| 리프트 STEP / DIR | (3차) | **GPIO3 / GPIO4** |
+| 회전 STEP / DIR | (3차) | **GPIO7 / GPIO10** |
+| 리프트·회전 드라이버 EN | (3차) | **GPIO20** |
+
+- GPIO 2, 8, 9는 부팅 설정용 핀이라 쓰지 않는다.
+- PCF8574의 HIGH 출력은 약해서(약 0.1mA) MOSFET 게이트만 구동한다. 릴레이는 반드시 GPIO21 → 2N2222로.
+- PCF8574 모듈 VCC는 3.3V에 연결 (ADS1115와 같은 전원).
+
 ### 보호
 | 위치 | 부품 |
 |---|---|
@@ -102,7 +124,8 @@
 
 | 부품 | 규격 | 수량 | 예상가 | 링크 |
 |---|---|---|---|---|
-| ESP32-S3 DevKit | N16R8 | 1 | 0.8~1.5만 | [A](https://www.aliexpress.com/w/wholesale-ESP32-S3-devkit-N16R8.html) |
+| ESP32-S3 DevKit (또는 보유 ESP32-C3 + PCF8574) | N16R8 | 1 | 0.8~1.5만 | [A](https://www.aliexpress.com/w/wholesale-ESP32-S3-devkit-N16R8.html) |
+| PCF8574 I2C 확장 모듈 (C3 사용 시) | 주소 0x20 | 1 | 0.15~0.3만 | [A](https://www.aliexpress.com/w/wholesale-PCF8574-IO-expansion-module.html) |
 | ADS1115 모듈 | 16비트 4채널 | 2 (1 예비) | 0.5~1만 | [A](https://www.aliexpress.com/w/wholesale-ADS1115-16-bit-ADC-module.html) |
 | MCP6004 | DIP-14, 레일투레일 쿼드 OP앰프 | 2 | 0.3~0.6만 | [A](https://www.aliexpress.com/w/wholesale-MCP6004-DIP.html) |
 | MCP6002 | DIP-8, 레일투레일 듀얼 OP앰프 | 2 | 0.2~0.4만 | [A](https://www.aliexpress.com/w/wholesale-MCP6002-DIP.html) |
