@@ -4,7 +4,7 @@ import * as THREE from "three";
 
 // B안: 기성품 리니어 모듈 (실제 구매품 치수로 나중에 고칠 것)
 export const MOD = {
-  x: { stroke: 650, w: 45, h: 52, end: 70, carriage: 90 },       // 벨트 리니어 모듈 (갠트리 빔 겸용)
+  x: { stroke: 700, w: 60, h: 60, end: 70, carriage: 90 },       // 볼스크루 단축 모듈 SFU1610 (갠트리 빔 겸용)
   z: { stroke: 100, w: 60, t: 45, len: 265 },                     // SFU1605 슬라이딩 테이블 + NEMA17
   lift: { stroke: 300, w: 80, t: 55, carriage: 90, end: 45 },      // SFU1605 볼스크루 모듈
 };
