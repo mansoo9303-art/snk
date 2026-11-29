@@ -2,7 +2,7 @@
 
 > 수량은 재단 목록([BUILD.md](BUILD.md))과 출력 부품([parts/](parts/))에서 세어서 맞췄습니다.
 > 가격은 2026년 11월 알리익스프레스·국내 쇼핑몰 시세를 바탕으로 한 추정이고, 링크는 **검색 링크**입니다.
-> 같은 내용을 엑셀·구글시트로 열 수 있는 [order.csv](order.csv)도 있습니다 (마지막 열에 구매 여부 체크).
+> 이 문서는 **전체 목록**입니다. 실제 주문용(보유 부품·예비품 제외)은 [order.xlsx](order.xlsx) / [order.csv](order.csv), 전체는 [order_full.csv](order_full.csv), 뺀 목록은 [order_owned.csv](order_owned.csv).
 
 **이미 있는 것:** 현미경 카메라 세트 (구매 완료), 3D프린터.
 
