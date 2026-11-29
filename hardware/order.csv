@@ -1,4 +1,5 @@
 ﻿차수,분류,품목,규격/옵션,수량,단위,예상가 최소(원),예상가 최대(원),알리 검색,네이버 검색,메모,구매완료
+1,측정부,ESP32-S3 개발보드,"N16R8, USB-C (일반 DevKit, 측정 회로용)",1,개,5000,8000,https://www.aliexpress.com/w/wholesale-ESP32-S3-devkit-N16R8.html,https://search.shopping.naver.com/search/all?query=ESP32-S3%20%EA%B0%9C%EB%B0%9C%EB%B3%B4%EB%93%9C,펌웨어 기본 핀 배치 그대로 사용,
 1,측정부,ADS1115 ADC 모듈,"16비트 4채널, I2C",1,개,2500,5000,https://www.aliexpress.com/w/wholesale-ADS1115-16-bit-ADC-module.html,https://search.shopping.naver.com/search/all?query=ADS1115%20%EB%AA%A8%EB%93%88,1개 예비 / 예비 제외,
 1,측정부,MCP6004,DIP-14 레일투레일 쿼드 OP앰프,2,개,3000,6000,https://www.aliexpress.com/w/wholesale-MCP6004-DIP.html,https://search.shopping.naver.com/search/all?query=MCP6004,,
 1,측정부,MCP6002,DIP-8 레일투레일 듀얼 OP앰프,2,개,2000,4000,https://www.aliexpress.com/w/wholesale-MCP6002-DIP.html,https://search.shopping.naver.com/search/all?query=MCP6002,,
