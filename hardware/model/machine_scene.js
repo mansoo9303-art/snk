@@ -56,10 +56,13 @@ const M = {
   belt: new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 }),
 };
 
+// 조립 단계 번호: 만들어지는 부품마다 붙음 (조립 시뮬레이터용)
+let STEP = 0;
 function box(w, h, d, mat, x = 0, y = 0, z = 0, parent) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   m.position.set(x, y, z);
   m.castShadow = m.receiveShadow = true;
+  m.userData.step = STEP;
   parent && parent.add(m);
   return m;
 }
@@ -70,6 +73,7 @@ function cyl(r, len, mat, axis = "y", x = 0, y = 0, z = 0, parent, seg = 32) {
   if (axis === "z") m.rotation.x = Math.PI / 2;
   m.position.set(x, y, z);
   m.castShadow = m.receiveShadow = true;
+  m.userData.step = STEP;
   parent && parent.add(m);
   return m;
 }
@@ -219,7 +223,7 @@ function buildHeadA() {
   cyl(15.5, 8, M.black, "y", -18, -92, 40, g);
   // 링 조명
   const ring = new THREE.Mesh(new THREE.TorusGeometry(24, 4, 12, 40), M.light);
-  ring.rotation.x = Math.PI / 2; ring.position.set(-18, -152, 40); g.add(ring);
+  ring.rotation.x = Math.PI / 2; ring.position.set(-18, -152, 40); ring.userData.step = STEP; g.add(ring);
   box(52, 3, 52, M.black, -18, -147, 40, g);
   // 탐침 A: 서보 + 스프링 캐리지 + 비스듬한 바늘
   box(24, 30, 14, M.printBlue, 26, -10, 14, g);
@@ -282,6 +286,7 @@ function buildGantry(z, head, headX, faceSign, motorSide, zDrop) {
   const g = new THREE.Group();
   const y = DIM.railY + 38;
   const hx = DIM.frameW / 2 - 20;
+  STEP = 3;
   const L = xModuleLen;                                        // 벨트 리니어 모듈 (기성품) = 갠트리 빔
   box(L, MOD.x.h, MOD.x.w, M.alu, 0, y, 0, g);
   box(L - 10, 4, MOD.x.w + 2, M.aluDark, 0, y + MOD.x.h / 2, 0, g);
@@ -291,8 +296,10 @@ function buildGantry(z, head, headX, faceSign, motorSide, zDrop) {
     box(50, 30, 60, M.print, s * hx, y - 38, 0, g);            // Y 캐리지 블록
     box(27, 10, 40, M.steel, s * hx, DIM.railY + 5, 0, g);     // MGN12 블록
   }
+  STEP = 4;
   nema17(40, g, motorSide * (hx - 60), y + 52, 0);             // Y 모터
   cyl(4, 2 * hx - 40, M.steel, "x", 0, y + 40, -faceSign * 20, g);   // Y 동기 샤프트
+  STEP = 5;
   const xc = new THREE.Group();                                // 모듈 캐리지 + Z 모듈 + 헤드
   xc.position.x = headX;
   box(MOD.x.carriage, MOD.x.h + 10, 12, M.aluDark, 0, y, faceSign * (MOD.x.w / 2 + 6), xc);
@@ -325,20 +332,24 @@ export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0, lift = fal
   root.add(mover);
   parts.mover = mover; parts.baseAxis = baseAxis;
 
+  STEP = 1;
   box(W + 80, 8, D + 80, M.base, 0, -4, 0, root);              // 바닥판
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) extrusion(40, H, 40, sx * hx, H / 2, sz * hz, root);
   for (const y of [20, H - 20]) {
     for (const sz of [-1, 1]) extrusion(W - 80, 40, 40, 0, y, sz * hz, root);
     for (const sx of [-1, 1]) extrusion(40, 40, D - 80, sx * hx, y, 0, root);
   }
+  STEP = 2;
   // Y 레일 (프레임 윗면, 앞뒤 방향)
   for (const sx of [-1, 1]) box(12, 8, D - 20, M.steel, sx * hx, DIM.railY - 2, 0, root);
+  STEP = 4;
   // Y 벨트
   for (const sx of [-1, 1]) box(6, 2, D - 40, M.belt, sx * (hx - 26), DIM.railY + 8, 0, root);
 
   // 회전 프레임 지지대
   for (const sx of [-1, 1]) {
     const x = sx * DIM.supportX;
+    STEP = 7;
     extrusion(40, 40, D - 80, x, 20, 0, root);
     if (!lift) {
       extrusion(40, axisY - 40, 40, x, (axisY - 40) / 2 + 40, 0, root);
@@ -354,20 +365,24 @@ export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0, lift = fal
       box(MOD.lift.t + 6, 12, MOD.lift.w + 6, M.black, lx, y0 + 6, 0, root);
       box(MOD.lift.t + 6, 12, MOD.lift.w + 6, M.black, lx, y0 + L - 6, 0, root);
       box(14, MOD.lift.carriage, MOD.lift.w + 20, M.aluDark, lx - sx * (MOD.lift.t / 2 + 7), baseAxis, 0, mover);
+      STEP = 8;
       box(30, 70, 60, M.print, x, baseAxis, 0, mover);              // 베어링 어댑터 (출력)
       if (sx === 1) parts.liftLabel = marker(root, lx, y0 + L + 30, 0);
     }
+    STEP = 8;
     box(50, 40, 34, M.print, x, baseAxis, 0, mover);            // 베어링 블록
     cyl(11, 36, M.steel, "x", x, baseAxis, 0, mover);
   }
   // 회전 모터: NEMA17 + 27:1 유성기어 (회전축을 무게중심에 맞춰 작은 모터로 충분)
   const sxm = DIM.supportX;
+  STEP = 9;
   nema17(48, mover, sxm - 30, baseAxis - 75, 0, "x");           // 회전 모터 (축 아래, 벨트로 감속)
   cyl(18, 30, M.aluDark, "x", sxm - 60, baseAxis - 75, 0, mover);
   cyl(26, 8, M.black, "x", sxm - 22, baseAxis, 0, mover);       // 80T 풀리
   box(4, 80, 8, M.belt, sxm - 22, baseAxis - 38, 0, mover);
   box(16, 24, 12, M.black, -sxm + 5, baseAxis + 40, 20, mover); // 원점 센서
 
+  STEP = 8;
   const cradle = buildCradle();
   cradle.position.y = baseAxis;
   cradle.rotation.x = THREE.MathUtils.degToRad(angleDeg);
@@ -376,6 +391,7 @@ export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0, lift = fal
   parts.cradleLabel = marker(cradle, -DIM.cradleHalfX * 0.4, 12, DIM.cradleHalfZ);
   parts.motorLabel = marker(mover, DIM.supportX - 40, baseAxis - 110, 0);
 
+  STEP = 5;
   const headA = buildHeadA();
   const headB = buildHeadB();
   parts.railLabel = marker(root, -(W / 2 - 20), DIM.railY + 10, D / 2 - 60);
@@ -391,9 +407,12 @@ export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0, lift = fal
 
   // 제어부 / 측정부 / 전원: 프레임 뒷면 바깥에 세워서 장착 (기판 회전 공간 확보)
   const zb = -D / 2 - 32;
+  STEP = 6;
   const ctrl = box(180, 120, 24, M.black, -190, 140, zb, root);
   box(160, 100, 2, M.aluDark, -190, 140, zb - 13, root);
+  STEP = 10;
   const meas = box(130, 100, 24, M.printBlue, 20, 130, zb, root);
+  STEP = 6;
   const psu = box(120, 70, 50, M.aluDark, 210, 115, zb - 10, root);
   parts.ctrl = ctrl; parts.meas = meas; parts.psu = psu;
 

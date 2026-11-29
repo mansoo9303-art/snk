@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PCB 분석기 조립 가이드</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head><body>
+<style>
+  :root { --scene: #e9ecef; --panel: rgba(22,26,32,.9); --ink: #f1f3f5; --muted: #adb5bd; --accent: #ffa94d; --line: #495057; --ok: #8ce99a; }
+  html, body { margin: 0; height: 100%; background: var(--scene); overflow: hidden; font-family: "Inter", system-ui, sans-serif; }
+  #c { width: 100%; height: 100%; display: block; }
+  #panel { position: absolute; left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(12px + env(safe-area-inset-top, 0px));
+           width: min(360px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; box-sizing: border-box;
+           background: var(--panel); color: var(--ink); border-radius: 8px; padding: 12px 14px; font-size: 13px; line-height: 1.55; }
+  #panel h1 { font-size: 15px; margin: 0 0 4px; }
+  #stepno { color: var(--muted); font-variant-numeric: tabular-nums; }
+  #title { font-size: 17px; font-weight: 700; color: var(--accent); margin: 2px 0 6px; }
+  #desc { margin: 0 0 8px; }
+  h2 { font-size: 13px; margin: 10px 0 4px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin: 1px 0; }
+  .tip { background: rgba(255,169,77,.12); border-left: 3px solid var(--accent); padding: 6px 8px; margin-top: 8px; border-radius: 4px; }
+  .nav { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  button { background: #343a40; color: #fff; border: 1px solid #868e96; border-radius: 5px; padding: 5px 10px; cursor: pointer; font: inherit; }
+  button.primary { background: #e8590c; border-color: #e8590c; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #steps { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; margin-top: 10px; }
+  #steps button { padding: 3px 0; font-size: 12px; }
+  #steps button.done { background: #2b8a3e; border-color: #2b8a3e; }
+  #steps button.cur { background: #e8590c; border-color: #e8590c; }
+  #toggle { float: right; padding: 2px 8px; }
+  #panel.min .body { display: none; }
+  @media (max-width: 520px) { #panel { font-size: 12px; } }
+</style>
+<canvas id="c"></canvas>
+<div id="panel">
+  <h1><button id="toggle" aria-label="패널 접기">접기</button>조립 시뮬레이터 (B안)</h1>
+  <div id="stepno"></div>
+  <div id="title"></div>
+  <div class="body">
+    <p id="desc"></p>
+    <h2>이 단계 부품</h2><ul id="parts"></ul>
+    <h2>작업</h2><ul id="work"></ul>
+    <div class="tip" id="tip"></div>
+  </div>
+  <div class="nav">
+    <button id="prev">◀ 이전</button><button id="next" class="primary">다음 ▶</button>
+    <button id="replay">↻ 다시 보기</button><button id="auto">▶ 자동</button>
+  </div>
+  <div id="steps"></div>
+</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { buildMachine, applyState, DIM } from "./machine_scene.js";
+
+const STEPS = [
+  { t: "프레임 조립", cam: [1500, 1200, 1700], tgt: [0, 400, 0],
+    d: "바닥 사각형 → 기둥 4개 → 위 사각형 순서로 프레임을 세웁니다.",
+    p: ["2040 898mm × 4 (기둥)", "2040 895mm × 4 (가로대)", "2040 740mm × 4 (세로대)", "2040 코너 브라켓, M5 T너트·볼트", "바닥판 (합판 등)"],
+    w: ["바닥 사각형을 먼저 조립하고 평평한 바닥에 놓기", "기둥 4개 세우기 → 위 사각형 올리기", "볼트는 가조립 후 직각을 맞추고 마지막에 조이기"],
+    tip: "대각선 길이 두 개를 줄자로 재서 차이가 1mm 이내가 되게 맞추세요. 여기서 틀어지면 모든 축이 틀어집니다." },
+  { t: "Y 레일 (직접 정렬하는 유일한 곳)", cam: [1300, 1500, 1300], tgt: [0, 850, 0],
+    d: "프레임 위쪽 앞뒤 방향 가로대에 MGN12 레일 2개를 고정합니다.",
+    p: ["MGN12H 레일 800mm × 2 (블록 포함)", "M3 볼트, M5 T너트"],
+    w: ["레일을 가로대 위 가운데에 올리고 양끝 볼트만 살짝 조이기", "앞·중간·뒤 세 곳에서 두 레일 간격을 재서 같게 맞추기", "블록을 끝까지 밀어 보며 걸림 없는지 확인 후 모두 조이기"],
+    tip: "두 레일 간격 차이를 0.2mm 이내로. 블록이 한쪽에서 뻑뻑해지면 그쪽 간격이 좁은 것입니다." },
+  { t: "X 모듈 = 갠트리 빔", cam: [1200, 1350, 1300], tgt: [0, 900, 0],
+    d: "Y 캐리지 블록(출력) 4개를 레일 블록에 붙이고, 그 위에 X 볼스크루 모듈 2개를 올립니다.",
+    p: ["X 볼스크루 모듈 (SFU1610, 700mm) × 2", "출력: y_carriage_block_b × 4", "NEMA17 × 2 (X 모터)"],
+    w: ["Y 캐리지 블록을 MGN12 블록에 M3로 고정 (머리가 묻히게)", "X 모듈 끝판을 블록 벽의 장공에 볼트로 고정", "앞쪽이 갠트리 A, 뒤쪽이 갠트리 B"],
+    tip: "X 모듈과 Y 레일이 직각인지 직각자로 확인하세요. 장공이라 살짝 돌려서 맞출 수 있습니다." },
+  { t: "Y 구동 (모터 + 동기 샤프트 + 벨트)", cam: [900, 1450, 1100], tgt: [0, 900, 0],
+    d: "갠트리마다 모터 1개가 동기 샤프트로 양쪽 벨트를 함께 당깁니다.",
+    p: ["NEMA17 × 2 (Y 모터)", "8mm 동기 샤프트 800mm × 2", "출력: shaft_bearing_block × 4 + 608ZZ × 4", "GT2 20T 8mm 풀리 × 4, 커플러 × 2", "GT2 벨트 6mm, 아이들러, 벨트 클램프"],
+    w: ["베어링 블록을 Y 캐리지 블록 벽에 고정, 샤프트 끼우기", "샤프트 양끝 풀리 + 모터는 커플러로 연결", "벨트를 프레임 앞뒤 끝에 고정하고 풀리를 감아 지나가게(오메가) 배치"],
+    tip: "양쪽 벨트 장력을 똑같이. 손으로 갠트리를 밀었을 때 한쪽만 먼저 움직이면 장력이 다릅니다." },
+  { t: "Z 모듈 + 헤드 (현미경·탐침)", cam: [700, 1100, 900], tgt: [0, 800, 0],
+    d: "X 모듈 캐리지에 Z 슬라이딩 테이블을 세우고, 테이블에 헤드 판을 붙입니다.",
+    p: ["Z 슬라이딩 테이블 (100mm) × 2 + NEMA17 × 2", "출력: z_module_adapter × 2, head_a, head_b", "출력: probe_sled × 2, probe_holder × 2", "현미경 카메라 (보유), MG90S 서보 × 2, 광센서 × 2, 포고핀"],
+    w: ["Z 어댑터를 X 캐리지에, Z 모듈을 어댑터에 고정 (장공)", "헤드 A(현미경 링)·헤드 B를 Z 테이블에 고정", "탐침 슬라이드 + 홀더 + 스프링 조립, 서보와 철사 링크로 연결"],
+    tip: "현미경 줌을 원하는 배율에 맞추고 테이프로 고정한 뒤 장착하세요. 초점은 Z축이 맞춥니다." },
+  { t: "전기 1차 → 갠트리 시험", cam: [-900, 900, -1400], tgt: [0, 300, -350],
+    d: "제어보드 2장과 전원을 프레임 뒷면에 달고 갠트리를 먼저 움직여 봅니다.",
+    p: ["MKS DLC32 × 2 + TMC2209 × 6", "24V 전원 (보유, 10A 이상)", "비상정지 버튼, 리밋 스위치 × 6, 케이블 체인", "출력: electronics_tray × 2, cable_chain_mount"],
+    w: ["DLC32 #1 = 갠트리 A(X·Y·Z), #2 = 갠트리 B", "비상정지는 24V 모터 전원을 직접 끊게 배선", "설정 파일 올리고 원점 복귀 → 각 축 10mm씩 움직여 방향 확인"],
+    tip: "처음엔 모터 전류를 낮게(0.8A) 두고 시험하세요. 방향이 반대면 설정에서 뒤집으면 됩니다." },
+  { t: "리프트 (볼스크루 모듈 2개)", cam: [1500, 800, 900], tgt: [0, 450, 0],
+    d: "양옆에 2040 기둥을 세우고 리프트 모듈을 볼트로 고정합니다. 모터는 아래쪽.",
+    p: ["리프트 볼스크루 모듈 (SFU1605, 300mm) × 2", "NEMA17 × 2 (리프트 모터)", "2040 740mm × 2 (바닥 가로대), 818mm × 2 (세움 기둥)", "출력: lift_module_bracket × 4"],
+    w: ["바닥 가로대 → 세움 기둥 (위는 프레임 가로대에 브라켓)", "모듈을 L-브라켓으로 기둥에 고정", "두 모듈 캐리지를 같은 높이로 맞추고 바닥부터 높이를 자로 확인"],
+    tip: "두 모듈은 같은 신호로 함께 움직입니다. 처음 전원 넣기 전에 캐리지 높이를 1mm 이내로 맞추세요." },
+  { t: "회전 프레임 + 기판 클램프", cam: [1300, 950, 1200], tgt: [0, 600, 0],
+    d: "2020으로 회전 프레임을 만들고, 양끝 축을 리프트 베어링 어댑터의 608 베어링에 끼웁니다.",
+    p: ["2020 620mm × 2, 600mm × 5 (프레임·클램프 바·받침 바)", "출력: cradle_hub × 2, clamp_jaw_segment × 6, support_cap × 6", "출력: lift_bearing_adapter (+ motor) + 608ZZ × 2", "8mm 회전축 100mm × 2"],
+    w: ["2020 사각형 + 클램프 바 + 가운데 받침 바 조립", "축 허브를 짧은 변 바깥에, 8mm 축 고정 (멈춤나사)", "베어링 어댑터를 리프트 모듈 캐리지에 고정 후 축을 끼우기"],
+    tip: "기판을 물린 상태로 손으로 돌려 보세요. 아무 각도에서나 멈춰 있으면 균형이 맞은 것. 기울면 허브의 균형추 구멍에 볼트·와셔를 더하세요." },
+  { t: "회전 구동", cam: [1100, 700, 600], tgt: [300, 600, 0],
+    d: "회전축 아래에 기어드 모터를 달고 20T→80T 벨트로 돌립니다.",
+    p: ["NEMA17 + 유성기어 27:1", "GT2 80T 풀리 (8mm), 20T 풀리, 폐루프 벨트 220mm", "출력: hard_stop × 2, 광센서 (원점)"],
+    w: ["모터를 베어링 어댑터(모터형)의 세로 장공에 고정", "벨트를 걸고 모터를 아래로 밀어 장력 맞추기", "0°·180° 멈춤쇠와 원점 센서 위치 조정"],
+    tip: "회전은 멈춤쇠에 살짝 닿을 때까지 돌리고 거기를 기준으로 삼습니다. 기어 유격과 상관없이 매번 같은 각도가 됩니다." },
+  { t: "전기 2차 → 뒤집기 시험", cam: [-1100, 900, -1300], tgt: [0, 400, -200],
+    d: "리프트·회전용 ESP32-C6, 탐침용 ESP32-S3와 멀티미터를 연결하고 뒤집기를 시험합니다.",
+    p: ["ESP32-C6 (보유) + TMC2209 × 3", "ESP32-S3 + 4채널 릴레이 모듈", "OWON XDM1041 멀티미터 + 바나나 케이블", "USB 허브 (보유)"],
+    w: ["리프트 모듈 2개는 같은 STEP/DIR 신호로 연결", "순서 시험: 헤드 주차 → 리프트 내림 → 180° 회전 → 리프트 올림", "멀티미터: 탐침 맞대고 0점 보정"],
+    tip: "볼스크루 리프트는 전원을 끄면 내려갈 수 있어요. 끄기 전에 항상 리프트를 바닥까지 내리세요 (소프트웨어가 자동으로 함)." },
+  { t: "보정 → 첫 기판", cam: [1500, 1250, 1750], tgt: [0, 500, 0],
+    d: "새 부품은 없습니다. 보정을 마치고 첫 기판을 분석합니다.",
+    p: ["상향 보정 웹캠 + 출력: camera_mount_up", "인쇄한 격자 종이, 체커보드"],
+    w: ["상향 카메라로 두 탐침 끝 위치 보정", "격자 종이로 기계 위치 오차, 체커보드로 렌즈 왜곡 보정", "부품이 적은 간단한 기판부터 스캔 → 측정 → 넷리스트"],
+    tip: "완성! 결과(사진, 넷리스트)를 보내주시면 판단 기준과 회로도 그리기를 맞춰 드립니다." },
+];
+
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe9ecef);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 1.0));
+const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+sun.position.set(600, 1500, 900); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -1000, right: 1000, top: 1000, bottom: -1000, near: 100, far: 3600 });
+scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshStandardMaterial({ color: 0xd5d9de, roughness: 1 }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -8; floor.receiveShadow = true; scene.add(floor);
+
+const { root, parts } = buildMachine({ angleDeg: 0, lift: true, parked: true });
+applyState(parts, { aZ: -220, aX: -60, aDrop: 0, aArm: 0, bZ: 160, bX: 80, bDrop: 0, bArm: 0, lift: 1, rot: 0 });
+scene.add(root);
+
+// 단계별 부품 목록과 원래 위치·재질
+const items = [];
+root.traverse((o) => {
+  if (!o.isMesh || o.userData.step == null) return;
+  const hl = o.material.clone();
+  hl.emissive = new THREE.Color(0xff8c00); hl.emissiveIntensity = 0.35;
+  items.push({ o, step: o.userData.step, base: o.position.clone(), mat: o.material, hl });
+});
+
+const camera = new THREE.PerspectiveCamera(35, 1, 5, 14000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+let camFrom = null, camTo = null, camT = 1;
+
+let cur = Number(new URLSearchParams(location.search).get("step") || 1), animT = 0, auto = false, autoTimer = 0;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = (id) => document.getElementById(id);
+const stepsEl = $("steps");
+STEPS.forEach((_, i) => {
+  const b = document.createElement("button"); b.textContent = i + 1; b.title = STEPS[i].t;
+  b.onclick = () => go(i + 1); stepsEl.appendChild(b);
+});
+function fillList(el, arr) { el.innerHTML = ""; for (const t of arr) { const li = document.createElement("li"); li.textContent = t; el.appendChild(li); } }
+function go(n, instant = false) {
+  cur = Math.max(1, Math.min(STEPS.length, n));
+  const s = STEPS[cur - 1];
+  $("stepno").textContent = `${cur} / ${STEPS.length} 단계`;
+  $("title").textContent = s.t; $("desc").textContent = s.d; $("tip").textContent = "💡 " + s.tip;
+  fillList($("parts"), s.p); fillList($("work"), s.w);
+  [...stepsEl.children].forEach((b, i) => { b.className = i + 1 < cur ? "done" : i + 1 === cur ? "cur" : ""; });
+  $("prev").disabled = cur === 1; $("next").disabled = cur === STEPS.length;
+  animT = instant || reduce ? 1 : 0;
+  camFrom = { p: camera.position.clone(), t: controls.target.clone() };
+  camTo = { p: new THREE.Vector3(...s.cam), t: new THREE.Vector3(...s.tgt) };
+  camT = instant ? 1 : 0;
+  if (instant) { camera.position.copy(camTo.p); controls.target.copy(camTo.t); }
+}
+$("prev").onclick = () => go(cur - 1);
+$("next").onclick = () => go(cur + 1);
+$("replay").onclick = () => { animT = 0; };
+$("auto").onclick = (e) => { auto = !auto; e.target.textContent = auto ? "⏸ 멈춤" : "▶ 자동"; autoTimer = 0; };
+const panel = $("panel");
+$("toggle").onclick = (e) => { panel.classList.toggle("min"); e.target.textContent = panel.classList.contains("min") ? "펼치기" : "접기"; };
+if (innerWidth < 520) { panel.classList.add("min"); $("toggle").textContent = "펼치기"; }
+addEventListener("keydown", (e) => { if (e.key === "ArrowRight") go(cur + 1); if (e.key === "ArrowLeft") go(cur - 1); });
+
+function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+camera.position.set(...STEPS[0].cam); controls.target.set(...STEPS[0].tgt);
+go(cur, true);
+
+const ease = (u) => 1 - Math.pow(1 - u, 3);
+let last = performance.now(), frames = 0;
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  animT = Math.min(1, animT + dt / 1.6);
+  camT = Math.min(1, camT + dt / 1.2);
+  if (camFrom && camT <= 1) {
+    const e = ease(camT);
+    camera.position.lerpVectors(camFrom.p, camTo.p, e);
+    controls.target.lerpVectors(camFrom.t, camTo.t, e);
+  }
+  const n = items.filter((it) => it.step === cur).length;
+  let k = 0;
+  for (const it of items) {
+    if (it.step > cur) { it.o.visible = false; continue; }
+    it.o.visible = true;
+    if (it.step < cur) { it.o.material = it.mat; it.o.position.copy(it.base); continue; }
+    it.o.material = it.hl;
+    const delay = (k++ / Math.max(1, n)) * 0.5;                 // 부품마다 조금씩 늦게
+    const u = Math.max(0, Math.min(1, (animT - delay) / 0.5));
+    it.o.position.set(it.base.x, it.base.y + (1 - ease(u)) * 350, it.base.z);
+  }
+  if (auto) { autoTimer += dt; if (autoTimer > 6) { autoTimer = 0; go(cur < STEPS.length ? cur + 1 : 1); } }
+  controls.update();
+  renderer.render(scene, camera);
+  if (++frames === 5) window.__ready = true;
+});
+window.__go = (n) => go(n, true);
+</script>
+
+</body></html>
