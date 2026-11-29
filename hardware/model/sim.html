@@ -89,7 +89,7 @@ const tileMat = new THREE.MeshBasicMaterial({ color: 0x339af0, transparent: true
 const probeMat = new THREE.MeshBasicMaterial({ color: 0xff3b3b });
 
 // ---------------- 기구 상수 ----------------
-const SPEED = { xy: 150, z: 40, lift: 25, rot: 20 };   // mm/s (Z·리프트: SFU1605 볼스크루 리드 5mm), deg/s
+const SPEED = { x: 100, y: 150, z: 40, lift: 25, rot: 20 };   // mm/s (X: SFU1610 리드 10mm, Y: 벨트, Z·리프트: SFU1605 리드 5mm), deg/s
 const HOP = 15;                                         // 측정 사이 들어 올리는 높이 (스캔 때 잰 부품 높이 + 여유)
 const T = { servo: 0.3, measure: 0.08, focus: 0.6, capture: 0.1 };
 const GAP_MIN = 70;                                     // 갠트리 중심 간 최소 간격 (엔드블록 60 + 여유)
@@ -118,7 +118,8 @@ let clock = 0;
 
 function moveTime(a, b) {
   let t = 0;
-  for (const k of ["aX", "aZ", "bX", "bZ"]) if (k in b) t = Math.max(t, Math.abs(b[k] - a[k]) / SPEED.xy);
+  for (const k of ["aX", "bX"]) if (k in b) t = Math.max(t, Math.abs(b[k] - a[k]) / SPEED.x);
+  for (const k of ["aZ", "bZ"]) if (k in b) t = Math.max(t, Math.abs(b[k] - a[k]) / SPEED.y);
   for (const k of ["aDrop", "bDrop"]) if (k in b) t = Math.max(t, Math.abs(b[k] - a[k]) / SPEED.z);
   for (const k of ["aArm", "bArm"]) if (k in b && b[k] !== a[k]) t = Math.max(t, T.servo);
   if ("lift" in b) t = Math.max(t, Math.abs(b.lift - a.lift) * DIM.liftStroke / SPEED.lift);
