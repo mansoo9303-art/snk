@@ -85,8 +85,8 @@ class PolarityRelay:
 def judge_dmm(r_fwd: float, r_rev: float | None) -> Judgement:
     if r_fwd <= SHORT_MAX_2WIRE:
         return Judgement(Kind.SHORT, r_fwd, "같은 선")
-    if r_rev is not None and math.isfinite(r_fwd) and math.isfinite(r_rev):
-        hi, lo = max(r_fwd, r_rev), min(r_fwd, r_rev)
+    if r_rev is not None and (math.isfinite(r_fwd) or math.isfinite(r_rev)):
+        hi, lo = max(r_fwd, r_rev), min(r_fwd, r_rev)       # 한쪽이 OL(inf)이어도 다이오드
         if hi > 3 * lo and hi > 1000:
             return Judgement(Kind.DIODE, lo, "A→B 방향으로 잘 통함" if r_fwd < r_rev else "B→A 방향으로 잘 통함",
                              confident=False)
