@@ -64,3 +64,14 @@ def test_meter_parse_reading():
     assert judge(diode).kind == Kind.DIODE
     coil = parse_reading('{"r_ohm":0.03,"dvdt":0,"kick_v":0.08,"vf_fwd":null,"vf_rev":null,"r_hv":0.03,"range":0}')
     assert judge(coil).kind == Kind.INDUCTOR
+
+
+def test_dmm_judgement():
+    """멀티미터 방식 판단: 2Ω 이하 같은 선, 방향 차이 큰 고저항은 다이오드."""
+    import math
+    from pcb2sch.probe.classify import Kind
+    from pcb2sch.probe.dmm import judge_dmm
+    assert judge_dmm(0.8, None).kind == Kind.SHORT
+    assert judge_dmm(4700, 4710).kind == Kind.RESISTIVE
+    assert judge_dmm(2500, math.inf).kind == Kind.DIODE
+    assert judge_dmm(math.inf, math.inf).kind == Kind.OPEN
