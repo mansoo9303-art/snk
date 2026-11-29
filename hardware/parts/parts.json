@@ -1,29 +1,29 @@
 [
  {
-  "file": "y_carriage_block.stl",
+  "file": "y_carriage_block_b.stl",
   "size_mm": [
    50.0,
    60.0,
-   48.0
+   64.0
   ],
-  "volume_cm3": 46.9,
+  "volume_cm3": 52.4,
   "watertight": true,
-  "name": "y_carriage_block",
+  "name": "y_carriage_block_b",
   "qty": 4,
-  "desc": "Y 캐리지 엔드블록 (갠트리 빔 양끝)"
+  "desc": "Y 캐리지 블록 (MGN12 블록 + X 모듈 끝판 장공)"
  },
  {
-  "file": "x_carriage.stl",
+  "file": "z_module_adapter.stl",
   "size_mm": [
-   70.0,
-   150.0,
-   58.0
+   100.0,
+   140.0,
+   8.0
   ],
-  "volume_cm3": 119.6,
+  "volume_cm3": 104.1,
   "watertight": true,
-  "name": "x_carriage",
+  "name": "z_module_adapter",
   "qty": 2,
-  "desc": "X 캐리지 + Z 레일·모터 선반"
+  "desc": "Z 모듈 어댑터 (X 모듈 캐리지 ↔ Z 모듈, 장공)"
  },
  {
   "file": "head_a.stl",
@@ -32,11 +32,11 @@
    90.0,
    74.4
   ],
-  "volume_cm3": 93.2,
+  "volume_cm3": 90.4,
   "watertight": true,
   "name": "head_a",
   "qty": 1,
-  "desc": "헤드 A 판 (현미경 링 + 탐침 가이드 + 서보)"
+  "desc": "헤드 A 판 (현미경 링 + 탐침 가이드 + 서보, Z 테이블 장공)"
  },
  {
   "file": "head_b.stl",
@@ -45,11 +45,50 @@
    90.0,
    42.0
   ],
-  "volume_cm3": 74.6,
+  "volume_cm3": 71.8,
   "watertight": true,
   "name": "head_b",
   "qty": 1,
-  "desc": "헤드 B 판 (탐침 가이드 + 서보)"
+  "desc": "헤드 B 판 (탐침 가이드 + 서보, Z 테이블 장공)"
+ },
+ {
+  "file": "lift_bearing_adapter.stl",
+  "size_mm": [
+   100.0,
+   100.0,
+   18.0
+  ],
+  "volume_cm3": 100.6,
+  "watertight": true,
+  "name": "lift_bearing_adapter",
+  "qty": 1,
+  "desc": "리프트 베어링 어댑터 (608, 모듈 캐리지 장공)"
+ },
+ {
+  "file": "lift_bearing_adapter_motor.stl",
+  "size_mm": [
+   100.0,
+   170.0,
+   18.0
+  ],
+  "volume_cm3": 162.9,
+  "watertight": true,
+  "name": "lift_bearing_adapter_motor",
+  "qty": 1,
+  "desc": "리프트 베어링 어댑터 + 회전 모터 자리"
+ },
+ {
+  "file": "lift_module_bracket.stl",
+  "size_mm": [
+   60.0,
+   40.0,
+   56.0
+  ],
+  "volume_cm3": 35.5,
+  "watertight": true,
+  "name": "lift_module_bracket",
+  "qty": 4,
+  "desc": "리프트 모듈 L-브라켓 (모듈 ↔ 2040 기둥)"
  },
  {
   "file": "probe_sled.stl",
@@ -75,20 +114,7 @@
   "watertight": true,
   "name": "probe_holder",
   "qty": 2,
-  "desc": "켈빈 탐침 홀더 (포고핀 2개, 스프링으로 떠 있음)"
- },
- {
-  "file": "lift_carriage.stl",
-  "size_mm": [
-   150.0,
-   100.0,
-   30.0
-  ],
-  "volume_cm3": 204.2,
-  "watertight": true,
-  "name": "lift_carriage",
-  "qty": 2,
-  "desc": "리프트 캐리지 (LM8UU 4 + T8 너트 + 608 베어링)"
+  "desc": "탐침 홀더 (포고핀 2개, 스프링으로 떠 있음)"
  },
  {
   "file": "cradle_hub.stl",
@@ -152,8 +178,8 @@
   "volume_cm3": 34.2,
   "watertight": true,
   "name": "nema17_bracket",
-  "qty": 5,
-  "desc": "NEMA17 L-브라켓 (Y 2, X 2, 리프트 1)"
+  "qty": 2,
+  "desc": "NEMA17 L-브라켓 (Y 모터 2)"
  },
  {
   "file": "idler_bracket.stl",
@@ -165,8 +191,8 @@
   "volume_cm3": 13.6,
   "watertight": true,
   "name": "idler_bracket",
-  "qty": 6,
-  "desc": "아이들러 브라켓 (Y 4, X 2)"
+  "qty": 4,
+  "desc": "아이들러 브라켓 (Y 4)"
  },
  {
   "file": "shaft_bearing_block.stl",
@@ -191,8 +217,8 @@
   "volume_cm3": 2.1,
   "watertight": true,
   "name": "belt_clamp",
-  "qty": 8,
-  "desc": "GT2 벨트 클램프"
+  "qty": 4,
+  "desc": "GT2 벨트 클램프 (Y 벨트 고정)"
  },
  {
   "file": "camera_mount_up.stl",
@@ -218,46 +244,7 @@
   "watertight": true,
   "name": "hand_probe_pen",
   "qty": 2,
-  "desc": "손 탐침 펜 (책상 시험용, 켈빈 홀더 장착)"
- },
- {
-  "file": "lift_motor_mount.stl",
-  "size_mm": [
-   88.0,
-   58.0,
-   45.0
-  ],
-  "volume_cm3": 25.6,
-  "watertight": true,
-  "name": "lift_motor_mount",
-  "qty": 1,
-  "desc": "리프트 모터 마운트 (바닥판, 장공으로 벨트 장력)"
- },
- {
-  "file": "lift_bottom_holder.stl",
-  "size_mm": [
-   40.0,
-   70.0,
-   10.0
-  ],
-  "volume_cm3": 23.6,
-  "watertight": true,
-  "name": "lift_bottom_holder",
-  "qty": 2,
-  "desc": "리드스크류 하단 608 베어링 홀더"
- },
- {
-  "file": "lift_top_plate.stl",
-  "size_mm": [
-   60.0,
-   160.0,
-   40.0
-  ],
-  "volume_cm3": 97.1,
-  "watertight": true,
-  "name": "lift_top_plate",
-  "qty": 2,
-  "desc": "리프트 상단판 (위 베어링 + 멈춤 볼트 + 광센서)"
+  "desc": "손 탐침 펜 (책상 시험용)"
  },
  {
   "file": "cable_chain_mount.stl",

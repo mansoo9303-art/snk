@@ -2,6 +2,14 @@
 // 치수는 hardware/README 의 설계값과 같게 유지할 것.
 import * as THREE from "three";
 
+// B안: 기성품 리니어 모듈 (실제 구매품 치수로 나중에 고칠 것)
+export const MOD = {
+  x: { stroke: 650, w: 45, h: 52, end: 70, carriage: 90 },       // 벨트 리니어 모듈 (갠트리 빔 겸용)
+  z: { stroke: 100, w: 60, t: 45, len: 265 },                     // SFU1605 슬라이딩 테이블 + NEMA17
+  lift: { stroke: 300, w: 80, t: 55, carriage: 90, end: 45 },      // SFU1605 볼스크루 모듈
+};
+export const xModuleLen = MOD.x.stroke + MOD.x.carriage + 2 * MOD.x.end;   // 880
+
 // 모든 기계 치수는 '최대 기판 크기'에서 계산된다 (기판을 뒤집을 때 그리는 원이 핵심 제약)
 export function computeDim(boardW, boardD) {
   const cradleHalfX = boardW / 2 + 60;          // 회전 프레임 반폭 (축 방향)
@@ -14,7 +22,9 @@ export function computeDim(boardW, boardD) {
   const railY = beamY - 38;
   return {
     boardW, boardD, cradleHalfX, cradleHalfZ, swingR, axisY, supportX,
-    frameW: 2 * supportX + 100,
+    // 폭: X 모듈 길이 + 양끝 Y 블록, 그리고 리프트 모듈·기둥 자리 중 큰 값
+    liftX: supportX + 35,                          // 리프트 모듈 중심 (회전축 베어링 바깥)
+    frameW: Math.max(xModuleLen + 40, 2 * (supportX + 35 + 27.5 + 20 + 40 + 20)),
     // 깊이: 회전 공간 + 탐침 A가 기판 앞 가장자리까지 닿는 여유 (시뮬레이터 검사로 결정: 탐침이 갠트리보다 약 107mm 앞)
     frameD: 2 * Math.max(swingR + 60, boardD / 2 + 160),
     frameH: railY - 2,
@@ -234,10 +244,21 @@ function marker(parent, x, y, z) {
 // Z축: 헤드 뒤 수직 프로파일 + 위쪽 Z 모터 (캐리지를 관통해 위아래로 이동)
 let zColLen = 330;                       // 긴 Z축 330mm / 리프트 방식 170mm
 function addZColumn(g) {
-  const L = zColLen, c = 30 + L / 2;
-  extrusion(20, L, 20, 0, c, -14, g);
-  box(12, L, 6, M.steel, 0, c, -1, g);
-  nema17(34, g, 0, 30 + L + 22, -14);
+  // Z 모듈의 움직이는 테이블 (헤드 판이 볼트로 붙음)
+  box(80, 60, 12, M.aluDark, 0, 70, -9, g);
+}
+
+// Z 모듈의 고정부 (X 캐리지에 붙음): 몸체 + 볼스크루 + 위쪽 모터
+function zModuleBase(parent, faceSign, topY) {
+  const g = new THREE.Group();
+  const L = MOD.z.len;
+  box(MOD.z.w, L, MOD.z.t, M.alu, 0, topY - L / 2, 0, g);
+  box(12, L - 30, 8, M.steel, 0, topY - L / 2, MOD.z.t / 2 + 2, g);
+  cyl(8, L - 40, M.steel, "y", 0, topY - L / 2, MOD.z.t / 2 + 8, g);
+  nema17(47, g, 0, topY + 24, 0);
+  g.position.z = faceSign * 28;
+  parent.add(g);
+  return g;
 }
 
 function buildHeadB() {
@@ -261,18 +282,21 @@ function buildGantry(z, head, headX, faceSign, motorSide, zDrop) {
   const g = new THREE.Group();
   const y = DIM.railY + 38;
   const hx = DIM.frameW / 2 - 20;
-  extrusion(2 * hx, 40, 20, 0, y, 0, g);                       // 브릿지 빔 (2040)
-  box(2 * hx - 20, 6, 9, M.steel, 0, y + 23, 0, g);            // X 레일
+  const L = xModuleLen;                                        // 벨트 리니어 모듈 (기성품) = 갠트리 빔
+  box(L, MOD.x.h, MOD.x.w, M.alu, 0, y, 0, g);
+  box(L - 10, 4, MOD.x.w + 2, M.aluDark, 0, y + MOD.x.h / 2, 0, g);
+  for (const s of [-1, 1]) box(MOD.x.end, MOD.x.h + 6, MOD.x.w + 6, M.black, s * (L / 2 - MOD.x.end / 2), y, 0, g);
+  nema17(40, g, motorSide * (L / 2 + 22), y, 0, motorSide > 0 ? "x" : "-x");    // X 모터 (모듈 끝)
   for (const s of [-1, 1]) {
-    box(50, 60, 60, M.print, s * hx, y - 10, 0, g);            // 양끝 캐리지 블록
+    box(50, 30, 60, M.print, s * hx, y - 38, 0, g);            // Y 캐리지 블록
     box(27, 10, 40, M.steel, s * hx, DIM.railY + 5, 0, g);     // MGN12 블록
   }
-  nema17(40, g, motorSide * hx, y + 52, 0);                    // Y 모터
-  nema17(40, g, -motorSide * (hx - 40), y + 48, 0, "y");       // X 모터
-  box(2 * hx - 60, 2, 6, M.belt, 0, y + 30, faceSign * 6, g);  // X 벨트
-  const xc = new THREE.Group();                                // X 방향으로 움직이는 부분 (캐리지 + 헤드)
+  nema17(40, g, motorSide * (hx - 60), y + 52, 0);             // Y 모터
+  cyl(4, 2 * hx - 40, M.steel, "x", 0, y + 40, -faceSign * 20, g);   // Y 동기 샤프트
+  const xc = new THREE.Group();                                // 모듈 캐리지 + Z 모듈 + 헤드
   xc.position.x = headX;
-  box(76, 56, 26, M.print, 0, y + 4, faceSign * 22, xc);       // X 캐리지 (Z축 안내 포함)
+  box(MOD.x.carriage, MOD.x.h + 10, 12, M.aluDark, 0, y, faceSign * (MOD.x.w / 2 + 6), xc);
+  zModuleBase(xc, faceSign, y + 50);                           // 모듈 아래 끝이 키 큰 부품보다 약 55mm 위
   head.userData.baseY = y - 30;
   head.position.set(0, y - 30 - zDrop, faceSign * 40);         // zDrop: 측정 자세로 내려온 높이
   if (faceSign < 0) head.rotation.y = Math.PI;
@@ -319,28 +343,29 @@ export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0, lift = fal
     if (!lift) {
       extrusion(40, axisY - 40, 40, x, (axisY - 40) / 2 + 40, 0, root);
     } else {
-      // 리프트 기둥: 수직 프로파일 2개 + 리니어 레일 + 리드스크류(T8) + 아래 모터
-      const top = DIM.axisHigh + 70, hgt = top - 40;
-      for (const dz of [-60, 60]) {
-        extrusion(40, hgt, 40, x + sx * 10, 40 + hgt / 2, dz, root);
-        box(6, hgt - 20, 12, M.steel, x - sx * 12, 40 + hgt / 2, dz, root);   // 리니어 레일
-      }
-      cyl(4, hgt - 30, M.steel, "y", x - sx * 4, 40 + hgt / 2 + 10, 0, root);   // 리드스크류
-      nema17(40, root, x - sx * 4, 62, 0);                                       // 리프트 모터
-      box(60, 14, 160, M.alu, x + sx * 10, top + 7, 0, root);                    // 기둥 상단 연결판
-      box(16, 10, 30, M.print, x - sx * 4, DIM.axisHigh + 50, -40, root);        // 상단 멈춤쇠
-      // 리프트 캐리지 (베어링 블록을 싣고 오르내림)
-      box(30, 90, 150, M.print, x - sx * 4, baseAxis, 0, mover);
-      cyl(9, 40, M.aluDark, "y", x - sx * 4, baseAxis - 30, 0, mover);           // 리드스크류 너트
-      if (sx === 1) parts.liftLabel = marker(mover, x - 20, baseAxis + 160, 0);
+      // 리프트: 볼스크루 리니어 모듈(기성품)을 2040 세움 기둥에 볼트로, 모터는 아래
+      const lx = sx * DIM.liftX, L = MOD.lift.stroke + MOD.lift.carriage + 2 * MOD.lift.end;
+      const y0 = baseAxis - MOD.lift.carriage / 2 - MOD.lift.end - 5;
+      const postX = lx + sx * (MOD.lift.t / 2 + 20);
+      extrusion(40, H - 80, 40, postX, H / 2, 0, root);
+      box(MOD.lift.t, L, MOD.lift.w, M.alu, lx, y0 + L / 2, 0, root);
+      cyl(8, L - 20, M.steel, "y", lx - sx * (MOD.lift.t / 2 + 4), y0 + L / 2, 0, root);
+      nema17(47, root, lx, y0 - 26, 0, "-y");
+      box(MOD.lift.t + 6, 12, MOD.lift.w + 6, M.black, lx, y0 + 6, 0, root);
+      box(MOD.lift.t + 6, 12, MOD.lift.w + 6, M.black, lx, y0 + L - 6, 0, root);
+      box(14, MOD.lift.carriage, MOD.lift.w + 20, M.aluDark, lx - sx * (MOD.lift.t / 2 + 7), baseAxis, 0, mover);
+      box(30, 70, 60, M.print, x, baseAxis, 0, mover);              // 베어링 어댑터 (출력)
+      if (sx === 1) parts.liftLabel = marker(root, lx, y0 + L + 30, 0);
     }
     box(50, 40, 34, M.print, x, baseAxis, 0, mover);            // 베어링 블록
     cyl(11, 36, M.steel, "x", x, baseAxis, 0, mover);
   }
   // 회전 모터: NEMA17 + 27:1 유성기어 (회전축을 무게중심에 맞춰 작은 모터로 충분)
   const sxm = DIM.supportX;
-  box(42, 42, 48, M.black, sxm + 95, baseAxis, 0, mover).rotation.y = Math.PI / 2;
-  cyl(18, 40, M.aluDark, "x", sxm + 50, baseAxis, 0, mover);   // 유성기어 27:1
+  nema17(48, mover, sxm - 30, baseAxis - 75, 0, "x");           // 회전 모터 (축 아래, 벨트로 감속)
+  cyl(18, 30, M.aluDark, "x", sxm - 60, baseAxis - 75, 0, mover);
+  cyl(26, 8, M.black, "x", sxm - 22, baseAxis, 0, mover);       // 80T 풀리
+  box(4, 80, 8, M.belt, sxm - 22, baseAxis - 38, 0, mover);
   box(16, 24, 12, M.black, -sxm + 5, baseAxis + 40, 20, mover); // 원점 센서
 
   const cradle = buildCradle();
@@ -349,7 +374,7 @@ export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0, lift = fal
   mover.add(cradle);
   parts.cradle = cradle;
   parts.cradleLabel = marker(cradle, -DIM.cradleHalfX * 0.4, 12, DIM.cradleHalfZ);
-  parts.motorLabel = marker(mover, DIM.supportX + 95, baseAxis + 45, 0);
+  parts.motorLabel = marker(mover, DIM.supportX - 40, baseAxis - 110, 0);
 
   const headA = buildHeadA();
   const headB = buildHeadB();
@@ -379,11 +404,11 @@ export function buildMachine({ angleDeg = 0, parked = angleDeg !== 0, lift = fal
 export const LABELS = [
   { text: "기판 회전 프레임 (최대 50×50cm)", obj: "cradleLabel" },
   { text: "회전 모터 (NEMA17 + 27:1 감속기)", obj: "motorLabel" },
-  { text: "리프트 (리드스크류로 기판 승강)", obj: "liftLabel" },
+  { text: "리프트 모듈 (볼스크루, 기성품)", obj: "liftLabel" },
   { text: "현미경 카메라 + 링조명", obj: "lens", off: [-40, 60, 0] },
   { text: "탐침 A", obj: "tipA", off: [0, 22, 0] },
   { text: "탐침 B", obj: "tipB", off: [0, 22, 0] },
-  { text: "갠트리 A (X·Y 독립 이동)", obj: "gantryALabel" },
+  { text: "갠트리 A (X 벨트 모듈 + Z 모듈)", obj: "gantryALabel" },
   { text: "갠트리 B", obj: "gantryBLabel", off: [500, 0, 0] },
   { text: "Y 리니어 레일", obj: "railLabel" },
   { text: "제어부 (ESP32+FluidNC)", at: [-190, 210, -350], views: ["4"] },

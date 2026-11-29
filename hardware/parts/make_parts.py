@@ -362,27 +362,99 @@ def electronics_tray():
     return m
 
 
+# ================= B안 (리니어 모듈) 전용 어댑터 =================
+# 모듈마다 장착 구멍 위치가 달라서 장공(슬롯) 격자로 만든 범용판. 모듈을 받으면 실측해 정확한 구멍으로 다시 생성.
+def slot_grid(m, x0, y0, nx, ny, pitch_x, pitch_y, slot_len, d, t, z=0):
+    for i in range(nx):
+        for j in range(ny):
+            m -= slot_x(d, slot_len, t, (x0 + i * pitch_x - slot_len / 2, y0 + j * pitch_y, z))
+    return m
+
+
+# B1. Y 캐리지 블록 ×4 (MGN12H 블록 위 + X 모듈 끝판 고정 벽)
+def y_carriage_block_b():
+    plate = box(50, 60, 8)
+    wall = box(8, 60, 64, (42, 0, 0))
+    g = gusset_xz((22, 8), (42, 8), (42, 50), 8, 0) + gusset_xz((22, 8), (42, 8), (42, 50), 8, 52)
+    m = plate + wall + g
+    for dx in (-10, 10):
+        for dy in (-10, 10):
+            m -= counterbored(M3, M3_HEAD, 3.6, 8, (25 + dx, 30 + dy, 0))
+    for y in (14, 30, 46):                          # X 모듈 끝판용 세로 장공 (M4/M5)
+        m -= slot_x(5.4, 30, 8, (0, 0, 0)).rotate((0, -90, 0)).translate((50, y, 18))
+    for y in (8, 52):                               # 동기 샤프트 베어링 블록
+        m -= cyl(M3, 10, (40, y, 56), "x")
+    return m
+
+
+# B2. Z 모듈 어댑터 ×2 (X 모듈 캐리지 ↔ Z 모듈 몸체, 가로·세로 장공)
+def z_module_adapter():
+    m = box(100, 140, 8)
+    m = slot_grid(m, 25, 20, 2, 2, 50, 40, 16, 5.4, 8)        # X 모듈 캐리지 쪽 (가로 장공)
+    for x in (20, 50, 80):                                       # Z 모듈 몸체 쪽 (세로 장공)
+        m -= slot_x(5.4, 30, 8, (0, 0, 0)).rotate((0, 0, 90)).translate((x, 80, 0))
+    return m
+
+
+# B3. 헤드 판 (Z 모듈 테이블에 장공으로 고정) — A: 현미경 링 포함
+def head_plate_b(with_microscope: bool):
+    m = head_plate(with_microscope)
+    # 기존 MGN9 구멍·T8 너트 탭 영역 위에 테이블 고정용 장공 추가 (위쪽 띠)
+    m = slot_grid(m, 30, 62, 3, 2, 22, 16, 10, 5.4, 6)
+    return m
+
+
+# B4. 리프트 베어링 어댑터 ×2 (리프트 모듈 캐리지 ↔ 회전축 608 베어링), 1개는 회전 모터 자리 포함
+def lift_bearing_adapter(with_motor: bool):
+    H = 170 if with_motor else 100
+    m = box(100, H, 10)
+    m = slot_grid(m, 25, 15, 2, 2, 50, 50, 14, 5.4, 10)         # 모듈 캐리지 (장공)
+    cy = H - 35
+    m += cyl(36, 8, (50, cy, 10))
+    m -= cyl(B608["d"] + 0.1, B608["w"], (50, cy, 0))
+    m -= cyl(10, 30, (50, cy, 0))
+    if with_motor:                                               # 회전 모터: 축 75mm 아래, 세로 장공으로 벨트 장력
+        my = cy - 75
+        m -= slot_x(NEMA17["boss"] + 0.6, 8, 10, (0, 0, 0)).rotate((0, 0, 90)).translate((50, my - 4, 0))
+        for dx in (-15.5, 15.5):
+            for dy in (-15.5, 15.5):
+                m -= slot_x(M3, 8, 10, (0, 0, 0)).rotate((0, 0, 90)).translate((50 + dx, my + dy - 4, 0))
+    return m
+
+
+# B5. 리프트 모듈 L-브라켓 ×4 (모듈 몸체 ↔ 2040 세움 기둥)
+def lift_module_bracket():
+    m = box(60, 40, 6) + box(60, 6, 50, (0, 0, 6))
+    m += CrossSection([[(0, 6), (34, 6), (0, 40)]]).extrude(5).rotate((90, 0, 90)).translate((0, 0, 0))
+    m += CrossSection([[(0, 6), (34, 6), (0, 40)]]).extrude(5).rotate((90, 0, 90)).translate((55, 0, 0))
+    for x in (18, 42):
+        m -= slot_x(5.4, 8, 6, (x - 4, 24, 0))                   # 기둥 T너트
+        m -= slot_x(5.4, 14, 6, (0, 0, 0)).rotate((0, 0, 90)).translate((x, 0, 0)).rotate((-90, 0, 0)).translate((0, 6, 30))
+    return m
+
+
 PARTS = {
-    "y_carriage_block": (y_carriage_block, 4, "Y 캐리지 엔드블록 (갠트리 빔 양끝)"),
-    "x_carriage": (x_carriage, 2, "X 캐리지 + Z 레일·모터 선반"),
-    "head_a": (lambda: head_plate(True), 1, "헤드 A 판 (현미경 링 + 탐침 가이드 + 서보)"),
-    "head_b": (lambda: head_plate(False), 1, "헤드 B 판 (탐침 가이드 + 서보)"),
+    # --- B안 (리니어 모듈) ---
+    "y_carriage_block_b": (y_carriage_block_b, 4, "Y 캐리지 블록 (MGN12 블록 + X 모듈 끝판 장공)"),
+    "z_module_adapter": (z_module_adapter, 2, "Z 모듈 어댑터 (X 모듈 캐리지 ↔ Z 모듈, 장공)"),
+    "head_a": (lambda: head_plate_b(True), 1, "헤드 A 판 (현미경 링 + 탐침 가이드 + 서보, Z 테이블 장공)"),
+    "head_b": (lambda: head_plate_b(False), 1, "헤드 B 판 (탐침 가이드 + 서보, Z 테이블 장공)"),
+    "lift_bearing_adapter": (lambda: lift_bearing_adapter(False), 1, "리프트 베어링 어댑터 (608, 모듈 캐리지 장공)"),
+    "lift_bearing_adapter_motor": (lambda: lift_bearing_adapter(True), 1, "리프트 베어링 어댑터 + 회전 모터 자리"),
+    "lift_module_bracket": (lift_module_bracket, 4, "리프트 모듈 L-브라켓 (모듈 ↔ 2040 기둥)"),
+    # --- 공통 ---
     "probe_sled": (probe_sled, 2, "탐침 슬라이드 (서보로 오르내림, 위에 광센서)"),
-    "probe_holder": (probe_holder, 2, "켈빈 탐침 홀더 (포고핀 2개, 스프링으로 떠 있음)"),
-    "lift_carriage": (lift_carriage, 2, "리프트 캐리지 (LM8UU 4 + T8 너트 + 608 베어링)"),
+    "probe_holder": (probe_holder, 2, "탐침 홀더 (포고핀 2개, 스프링으로 떠 있음)"),
     "cradle_hub": (cradle_hub, 2, "회전 프레임 축 허브 (균형추 구멍 + 원점 깃발)"),
     "hard_stop": (hard_stop, 2, "0°/180° 기계식 멈춤쇠"),
     "support_cap": (support_cap, 6, "기판 받침 캡 (M5 볼트로 높이 조절)"),
     "clamp_jaw_segment": (clamp_jaw_segment, 6, "기판 클램프 조각 (3개 이어서 한쪽)"),
-    "nema17_bracket": (nema17_bracket, 5, "NEMA17 L-브라켓 (Y 2, X 2, 리프트 1)"),
-    "idler_bracket": (idler_bracket, 6, "아이들러 브라켓 (Y 4, X 2)"),
+    "nema17_bracket": (nema17_bracket, 2, "NEMA17 L-브라켓 (Y 모터 2)"),
+    "idler_bracket": (idler_bracket, 4, "아이들러 브라켓 (Y 4)"),
     "shaft_bearing_block": (shaft_bearing_block, 4, "동기 샤프트 608 베어링 블록"),
-    "belt_clamp": (belt_clamp, 8, "GT2 벨트 클램프"),
+    "belt_clamp": (belt_clamp, 4, "GT2 벨트 클램프 (Y 벨트 고정)"),
     "camera_mount_up": (camera_mount_up, 1, "상향 보정 카메라 마운트"),
-    "hand_probe_pen": (hand_probe_pen, 2, "손 탐침 펜 (책상 시험용, 켈빈 홀더 장착)"),
-    "lift_motor_mount": (lift_motor_mount, 1, "리프트 모터 마운트 (바닥판, 장공으로 벨트 장력)"),
-    "lift_bottom_holder": (lift_bottom_holder, 2, "리드스크류 하단 608 베어링 홀더"),
-    "lift_top_plate": (lift_top_plate, 2, "리프트 상단판 (위 베어링 + 멈춤 볼트 + 광센서)"),
+    "hand_probe_pen": (hand_probe_pen, 2, "손 탐침 펜 (책상 시험용)"),
     "cable_chain_mount": (cable_chain_mount, 6, "케이블 체인 고정구"),
     "electronics_tray": (electronics_tray, 2, "제어부 보드 판 (10mm 구멍 격자)"),
 }
