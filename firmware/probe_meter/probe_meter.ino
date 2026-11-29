@@ -12,8 +12,11 @@
 #include <Preferences.h>
 #include <Wire.h>
 
+// ---- 보드 선택 ----
+// ESP32-C3 는 자동 인식. ESP32-S3-ETH 보드를 쓰면 아래 줄의 // 를 지우세요.
+// #define BOARD_S3_ETH
+
 // ---- 핀 ----
-// 보드는 Arduino IDE 의 보드 선택으로 자동 구분 (ESP32-C3 / ESP32-S3)
 #if defined(CONFIG_IDF_TARGET_ESP32C3)
   // ESP32-C3 슈퍼미니: 핀이 적어서 느린 신호는 PCF8574(I2C 0x20)로
   //   PCF P0~P3 = 채널 1~4 (LOW = 켬, 전원 켤 때 HIGH = 모두 꺼짐)
@@ -30,8 +33,18 @@
   const uint8_t PCF_ADDR = 0x20;
   uint8_t pcfOut = 0xCF;                  // P0~P3 HIGH(꺼짐), P4 LOW(분로 끔), P5 미사용, P6·P7 HIGH(입력)
   void pcfWrite() { Wire.beginTransmission(PCF_ADDR); Wire.write(pcfOut); Wire.endTransmission(); }
+#elif defined(BOARD_S3_ETH)
+  // Waveshare/SpotPear ESP32-S3-ETH (카메라 미장착): GPIO4~7 SD카드, 8 카메라 전원, 9~14 W5500 은 사용 금지
+  // 카메라 단자 핀을 대신 사용. 3차 예약: 리프트 STEP 15 / DIR 16, 회전 STEP 17 / DIR 18, EN 43, 센서 44·2(입력)
+  #define USE_PCF 0
+  const int PIN_CH_OFF[4] = {38, 39, 40, 41};
+  const int PIN_VI_SHUNT = 42;
+  const int PIN_RAIL_PWM = 2;
+  const int PIN_POLARITY = 21;
+  const int PIN_KICK_ADC = 1;               // ADC1_CH0
+  const int PIN_SDA = 47, PIN_SCL = 48;     // 카메라 SIOD/SIOC 자리 (원래 I2C 용도)
 #else
-  // ESP32-S3
+  // ESP32-S3 일반 DevKit
   #define USE_PCF 0
   const int PIN_CH_OFF[4] = {4, 5, 6, 7};   // HIGH = 채널 끔
   const int PIN_VI_SHUNT = 15;              // HIGH = V-I 분로 켬
