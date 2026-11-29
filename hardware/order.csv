@@ -1,6 +1,5 @@
 ﻿차수,분류,품목,규격/옵션,수량,단위,예상가 최소(원),예상가 최대(원),알리 검색,네이버 검색,메모,구매완료
 1,측정부,ADS1115 ADC 모듈,"16비트 4채널, I2C",1,개,2500,5000,https://www.aliexpress.com/w/wholesale-ADS1115-16-bit-ADC-module.html,https://search.shopping.naver.com/search/all?query=ADS1115%20%EB%AA%A8%EB%93%88,1개 예비 / 예비 제외,
-1,측정부,PCF8574 I2C 확장 모듈,주소 0x20 (ESP32-C3 핀 부족 보완),1,개,1500,3000,https://www.aliexpress.com/w/wholesale-PCF8574-IO-expansion-module.html,https://search.shopping.naver.com/search/all?query=PCF8574%20%EB%AA%A8%EB%93%88,보유 ESP32-C3용,
 1,측정부,MCP6004,DIP-14 레일투레일 쿼드 OP앰프,2,개,3000,6000,https://www.aliexpress.com/w/wholesale-MCP6004-DIP.html,https://search.shopping.naver.com/search/all?query=MCP6004,,
 1,측정부,MCP6002,DIP-8 레일투레일 듀얼 OP앰프,2,개,2000,4000,https://www.aliexpress.com/w/wholesale-MCP6002-DIP.html,https://search.shopping.naver.com/search/all?query=MCP6002,,
 1,측정부,TL431,TO-92 기준전압,5,개,1000,2000,https://www.aliexpress.com/w/wholesale-TL431-TO92.html,https://search.shopping.naver.com/search/all?query=TL431,,
@@ -47,5 +46,5 @@
 3,회전,GT2 풀리 80T 8mm 구멍,회전축용,1,개,3000,5000,https://www.aliexpress.com/w/wholesale-GT2-80-teeth-pulley-8mm-bore.html,https://search.shopping.naver.com/search/all?query=GT2%2080T%20%ED%92%80%EB%A6%AC,,
 3,회전,GT2 폐루프 벨트,"220mm (20T↔80T, 축간 약 60mm)",1,개,1000,1500,https://www.aliexpress.com/w/wholesale-GT2-closed-loop-belt-220mm-6mm.html,https://search.shopping.naver.com/search/all?query=GT2%20%ED%8F%90%EB%A3%A8%ED%94%84%20%EB%B2%A8%ED%8A%B8%20220mm,1개 예비 / 예비 제외,
 3,회전,8mm 샤프트 (회전축),100mm,2,개,2000,4000,https://www.aliexpress.com/w/wholesale-8mm-linear-shaft-100mm.html,https://search.shopping.naver.com/search/all?query=8mm%20%EC%83%A4%ED%94%84%ED%8A%B8%20100mm,,
-3,제어,TMC2209 드라이버 (리프트·회전),측정용 ESP32에 연결,2,개,7000,9000,https://www.aliexpress.com/w/wholesale-TMC2209-stepper-driver-module.html,https://search.shopping.naver.com/search/all?query=TMC2209%20%EB%93%9C%EB%9D%BC%EC%9D%B4%EB%B2%84,,
+3,제어,TMC2209 드라이버 (리프트·회전),ESP32-C6(보유)에 연결,2,개,7000,9000,https://www.aliexpress.com/w/wholesale-TMC2209-stepper-driver-module.html,https://search.shopping.naver.com/search/all?query=TMC2209%20%EB%93%9C%EB%9D%BC%EC%9D%B4%EB%B2%84,,
 3,영상,LED 링조명,렌즈 지름에 맞춰서 (카메라 실측 후 구매),1,개,10000,20000,https://www.aliexpress.com/w/wholesale-LED-ring-light-microscope-56-LED.html,https://search.shopping.naver.com/search/all?query=%ED%98%84%EB%AF%B8%EA%B2%BD%20LED%20%EB%A7%81%EC%A1%B0%EB%AA%85,렌즈 지름 확인 후,
